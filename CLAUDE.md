@@ -1,0 +1,32 @@
+# KSeF.Services – wskazówki dla Claude
+
+Lokalny serwis Windows (.NET 9, szablon Worker Service), który udostępnia programom Klienta (VBA, JScript itp.) API KSeF przez potoki nazwane. Jest "wrapperem" oficjalnej biblioteki MF. Opis architektury: `README.md` oraz `KSeF.Services/docs/Opis.md`.
+
+## Biblioteka MF (KSeF.Client)
+- To nie jest pakiet NuGet, tylko projekty z sąsiedniego repozytorium `..\ksef-client-csharp` (klon github.com/CIRFMF/ksef-client-csharp), dołączone przez `ProjectReference`.
+- Po aktualizacji biblioteki najpierw czytaj `..\ksef-client-csharp\RELEASE_NOTES.md` – zmiany domyślnych wartości (np. format eksportu TAR.GZ od 2.7.0) potrafią zepsuć działający kod bez błędu kompilacji.
+- Wzorcowe użycie API: testy E2E w `..\ksef-client-csharp\KSeF.Client.Tests.Core\E2E`.
+- Nie modyfikuj plików w `ksef-client-csharp` bez wyraźnej prośby.
+
+## Pakiety NuGet
+Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnościom KSeF.Client (obecnie 10.0.15), a nie najnowszym wersjom proponowanym przez Visual Studio.
+
+## Struktura kodu
+- `KSeF.Services/Api/` – po jednej klasie na żądanie KSeF, dziedziczącej z `HandlerBase`, oznaczonej `[HandlesRequest("Nazwa")]`. Struktury `InputData`/`Results` serializowane do JSON w camelCase.
+- `KSeF.Services/Api/Local/` – żądania lokalne (bez wywołań KSeF): certyfikaty, podpis XAdES, kodowanie, QR.
+- Dodawanie nowego żądania: `KSeF.Services/docs/Rozbudowa.md`.
+
+## Budowanie i testowanie
+- Kompilacja: `dotnet build` w folderze `KSeF.Services`.
+- Wywołania KSeF wymagają uwierzytelnienia, więc Claude ich nie uruchamia. Sprawdzaj kompilację i logikę lokalnie (np. w programie testowym w scratchpadzie), a testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
+
+## Dokumentacja i konwencje
+- Komentarze w kodzie i dokumentacja – po polsku.
+- Każda zmiana żądania (argumenty, rezultat) wymaga aktualizacji jego sekcji w `KSeF.Services/docs/Opis.md` (ARGUMENTY, REZULTAT, przykład JSON).
+- Na końcu `Opis.md` jest "Lista zmian w programie" – wpis dla każdej wersji. Numer wersji: `ProductVersion` w `KSeF.Services.csproj`.
+
+## Git
+- Repozytorium: github.com/witold-jaworski/KSeF-API, gałąź `master`.
+- Commit tylko na prośbę; push wykonuje użytkownik.
+- `Uwagi.md`, `ProjectUpdates.txt`, `readme.html`, `.editorconfig` są celowo poza repozytorium – nie dodawaj ich.
+- Prywatne notatki dla Claude: `CLAUDE.local.md` (ignorowany przez Git).
