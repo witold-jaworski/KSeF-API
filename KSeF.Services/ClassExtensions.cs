@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Dynamic;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -171,7 +172,9 @@ namespace KSeF.Services
 			return result.Replace(@"\u0027","'"); //TODO: na razie brutalnie przywracam "escapowane" apostrofy
 		}
 
-		//------ poniższe dwie funkcje są wykorzystywane w namespace Ksef.Services.Test (przez PostHandler) -------
+		//------ poniższe dwie funkcje są wykorzystywane w namespace Ksef.Services.Test (przez PostHandler) oraz Ksef.Services.Api (DefaultHandler) -------
+
+		/* Poprzednia wersja konwertera (z Ksef.Services 1.03):
 		//Pomocnicze: parser danych wejściowych
 		//Argumenty: 
 		//	json: dane wejściowe
@@ -224,6 +227,122 @@ namespace KSeF.Services
 			}
 			return result;
 		}
+		*/
+
+		// Parser danych z formatu JSON, ale z apostrofami jako ogranicznikami stringów 
+		// ('' wewnątrz stringu = pojedynczy apostrof, jak w VBA).
+		// Wynik: List<object?> dla list, ExpandoObject dla obiektów (słowników),
+		// wartości proste jako string / int / long / double / bool / null.
+		//dane wejściowe opisujące listę lub obiekt
+		//Argumenty:
+		//	input: tekst opisujący listę lub obiekt (zaczynający się od "[" lub "{")
+		//Zwraca: List<object?> albo ExpandoObject
+		//Opracowany przez Claude AI.
+		public static object Parse(string input)
+		{
+			ArgumentNullException.ThrowIfNull(input);
+
+			string json = ApostrophesToJson(input);
+			JsonDocument doc;
+			try { doc = JsonDocument.Parse(json); }
+			catch (JsonException ex)
+			{
+				throw new JsonException($"Failed to parse received data:\n\t'{input}'\n{ex.Message}", ex);
+			}
+
+			using (doc)
+			{
+				var root = doc.RootElement;
+				if (root.ValueKind != JsonValueKind.Array && root.ValueKind != JsonValueKind.Object)
+					throw new JsonException($"Expected a list or an object, got {root.ValueKind}:\n\t'{input}'");
+				return ToDynamic(root)!;
+			}
+		}
+
+		//Pomocnicze: wersje z typowanym wynikiem
+		/*
+		private static List<object?> ParseList(string input) =>
+			Parse(input) as List<object?>
+			?? throw new JsonException($"Expected a list:\n\t'{input}'");
+
+		private static ExpandoObject ParseObject(string input) =>
+			Parse(input) as ExpandoObject
+			?? throw new JsonException($"Expected an object:\n\t'{input}'");
+		*/
+
+		//Konwersja JsonElement -> typy .NET przyjazne dla 'dynamic'
+		private static object? ToDynamic(JsonElement elm) => elm.ValueKind switch
+		{
+			JsonValueKind.Object => ToExpando(elm),
+			JsonValueKind.Array => elm.EnumerateArray().Select(ToDynamic).ToList(),
+			JsonValueKind.String => elm.GetString(),
+			JsonValueKind.Number => ToNumber(elm),
+			JsonValueKind.True => true,
+			JsonValueKind.False => false,
+			_ => null   // Null, Undefined
+		};
+
+		//Konwersja JsonElement -> ExpandoObject
+		private static ExpandoObject ToExpando(JsonElement elm)
+		{
+			var obj = new ExpandoObject();
+			var dict = (IDictionary<string, object?>)obj;
+			foreach (var prop in elm.EnumerateObject())
+				dict[prop.Name] = ToDynamic(prop.Value);   // indeksator: przy duplikacie klucza wygrywa ostatni
+			return obj;
+		}
+
+		//Konwersja JsonElement -> licza: liczby całkowite jako int/long, pozostałe jako double
+		private static object ToNumber(JsonElement elm)
+		{
+			if (elm.TryGetInt32(out int i)) return i;
+			if (elm.TryGetInt64(out long l)) return l;
+			return elm.GetDouble();
+		}
+
+
+		//Zamiana "JSON-a z apostrofami" na poprawny JSON
+		private static string ApostrophesToJson(string input)
+		{
+			var sb = new StringBuilder(input.Length + 16);
+			bool inString = false;
+
+			for (int i = 0; i < input.Length; i++)
+			{
+				char c = input[i];
+				if (!inString)
+				{
+					if (c == '\'') { inString = true; sb.Append('"'); }
+					else sb.Append(c);
+					continue;
+				}
+
+				switch (c)
+				{
+					case '\'':
+						if (i + 1 < input.Length && input[i + 1] == '\'' && inString)
+						{ sb.Append('\''); i++; }              // '' -> '
+						else
+						{ inString = false; sb.Append('"'); } // koniec stringu
+						break;
+					case '"': sb.Append("\\\""); break;       // cudzysłów w tekście (z VBA jako zwykły znak)
+					case '\\': sb.Append("\\\\"); break;       // VBA nie używa '\' jako escape, np. ścieżki C:\temp
+					case '\n': sb.Append("\\n"); break;
+					case '\r': sb.Append("\\r"); break;
+					case '\t': sb.Append("\\t"); break;
+					default:
+						if (c < ' ') sb.Append($"\\u{(int)c:x4}"); // pozostałe znaki sterujące
+						else sb.Append(c);
+						break;
+				}
+			}
+
+			if (inString)
+				throw new JsonException($"Unterminated string in received data:\n\t'{input}'");
+			return sb.ToString();
+		}
+
+		//------------------ koniec implementacji konwersji JSON na obiekty 
 		//Pomocnicze: odczytanie wartości tekstowej ze słownika
 		//Argumenty:
 		//	key:		klucz słownika
@@ -345,6 +464,60 @@ namespace KSeF.Services
 
 			} while (i <  json.Length);
 			return ret;
+		}
+
+		//Konwersja nagłówków żądania HTTP na string do logwania (ukrywa dane logowania)
+		//Argumenty:
+		//	headers: nagłówki żądania
+		public static string LogRequestHeaders(HttpRequestHeaders headers)
+		{
+			if (headers == null) return string.Empty;
+
+			var sb = new StringBuilder();
+
+			foreach (var header in headers)
+			{
+				// Join multiple values for the same header key with a comma
+				string headerValue = string.Join(", ", header.Value);
+
+				// Check if this is the Authorization header
+				if (header.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase))
+				{
+					headerValue = MaskAuthorizationToken(headerValue);
+				}
+
+				sb.AppendLine($"\t{header.Key}: {headerValue}");
+			}
+
+			return sb.ToString();
+		}
+
+		//Maskowanie nagłowka Authorization:
+		//Argumenty:
+		//	value:	tekst (wartość) nagłówka
+		private static string MaskAuthorizationToken(string value)
+		{
+			const string bearerPrefix = "Bearer ";
+
+			// Only attempt to mask if it's a Bearer token
+			if (value.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+			{
+				string token = value[bearerPrefix.Length..].Trim();
+
+				// If the token is too short to mask effectively, hide it completely
+				if (token.Length <= 10)
+				{
+					return $"{bearerPrefix}(...)";
+				}
+
+				string start = token[..5];
+				string end = token[^5..];
+
+				return $"{bearerPrefix}{start}(...){end}";
+			}
+
+			// If it's another type of Auth (like Basic), it's safer to mask it entirely
+			return "**MASKED**";
 		}
 	}
 

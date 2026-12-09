@@ -86,7 +86,7 @@ namespace KSeF.Services.Api
 			Debug.Assert(_ksefClient != null);
 			_output = await _ksefClient.SubmitXadesAuthRequestAsync(_params.signedXml, 
 																	_params.verifyCertificateChain, 
-																								  stopToken);
+																								  cancellationToken:stopToken);
 		}
 
 		public override string SerializeResults()

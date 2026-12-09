@@ -11,16 +11,16 @@ wersja 1.0.0
 
 <a name="spis-tresci"></a>
 ## Spis treści
-<!--TOC-->
+<!-- TOC-->
   - [Wprowadzenie](#wprowadzenie)
   - [Podstawowa zasada komunikacji przez potoki nazwane](#podstawowa-zasada-komunikacji-przez-potoki-nazwane)
-  - [Argumenty linii poleceń programu](#argumenty-linii-polecen-programu)
-  - [Plik z konfiguracją programu](#plik-z-konfiguracja-programu)
-  - [Implementacja klienta Ksef.Services](#implementacja-klienta-ksef.services)
+  - [Argumenty linii poleceń programu](#argumenty-linii-poleceń-programu)
+  - [Plik z konfiguracją programu](#plik-z-konfiguracją-programu)
+  - [Implementacja klienta Ksef.Services](#implementacja-klienta-ksefservices)
   - [Informacje zwracane przez potok diagnostyczny](#informacje-zwracane-przez-potok-diagnostyczny)
   - [Dzienniki programu](#dzienniki-programu)
-- [Lista poleceń Ksef.Services](#lista-polecen-ksef.services)
-  - [Polecenia wspólne](#polecenia-wspolne)
+- [Lista poleceń Ksef.Services](#lista-poleceń-ksefservices)
+  - [Polecenia wspólne](#polecenia-wspólne)
     - [END](#end)
   - [Polecenia lokalne](#polecenia-lokalne)
     - [#WindowState](#windowstate)
@@ -64,23 +64,27 @@ wersja 1.0.0
     - [DownloadInvoices](#downloadinvoices)
     - [CreateKsefCsr](#createksefcsr)
     - [CompleteKsefCertificate](#completeksefcertificate)
-    - [(pozostałe)](#pozostae)
+    - [(pozostałe)](#pozostałe)
   - [Polecenia serwera ToDo](#polecenia-serwera-todo)
     - [/posts](#posts)
-    - [(pozostałe)](#pozostae)
+    - [(pozostałe)](#pozostałe-1)
 - [Lista zmian w programie](#lista-zmian-w-programie)
-  - [wersja 1.0.0.0](#wersja-1.0.0.0)
-  - [wersja 0.9.0.5](#wersja-0.9.0.5)
-  - [wersja 0.9.0.0](#wersja-0.9.0.0)
-  - [wersja 0.8.0.0](#wersja-0.8.0.0)
-  - [wersja 0.7.0.0](#wersja-0.7.0.0)
-  - [wersja 0.6.0.0](#wersja-0.6.0.0)
-  - [wersja 0.5.0.0](#wersja-0.5.0.0)
-  - [wersja 0.4.0.0](#wersja-0.4.0.0)
-  - [wersja 0.3.0.0](#wersja-0.3.0.0)
-  - [wersja 0.2.0.0](#wersja-0.2.0.0)
-  - [wersja 0.1.0.0](#wersja-0.1.0.0)
-<!--/TOC-->
+  - [wersja 1.0.0.4](#wersja-1004)
+  - [wersja 1.0.0.3](#wersja-1003)
+  - [wersja 1.0.0.2](#wersja-1002)
+  - [wersja 1.0.0.1](#wersja-1001)
+  - [wersja 1.0.0.0](#wersja-1000)
+  - [wersja 0.9.0.5](#wersja-0905)
+  - [wersja 0.9.0.0](#wersja-0900)
+  - [wersja 0.8.0.0](#wersja-0800)
+  - [wersja 0.7.0.0](#wersja-0700)
+  - [wersja 0.6.0.0](#wersja-0600)
+  - [wersja 0.5.0.0](#wersja-0500)
+  - [wersja 0.4.0.0](#wersja-0400)
+  - [wersja 0.3.0.0](#wersja-0300)
+  - [wersja 0.2.0.0](#wersja-0200)
+  - [wersja 0.1.0.0](#wersja-0100)
+<!-- TOC -->
 > [!NOTE]
 > Ten opis został przygotowany w "dialekcie" *Markdown Document* obsługiwanym przez GitHub. Nie ma w nim wersji językowych dla symboli "Notatka" (*Note*), Wskazówka (*Tip*), Ostrzeżenie (*Caution*). Zdecydowałem się jednak korzystać z takich oznaczeń, bo skutecznie wyróżniają fragmenty tekstu. Dlatego nie dziw się, że te angielskie słowa występują po ikonie w ich pierwszych wierszach. 
 
@@ -1920,8 +1924,22 @@ REZULTAT:
 * _startDate_ <= zawsze \
 Data rozpoczęcia procesu uwierzytelnienia
 
-* _authenticationMethod_ <= zawsze \
-Metoda uwierzytelnienia Możliwe wartości: "TrustedProfile", "InternalCertificate", "QualifiedSignature", "QualifiedSeal", "PersonalSignature". (W przypadku KSeF.Services nie implementujemy logowania tokenem, stąd nie wystąpi nigdy wartość "Token").
+* _authenticationMethodInfo_ <= zawsze \
+Struktura z opisem metody uwierzytelnienia:
+   * _category_ <= zawsze \
+Kategoria metody uwierzytelnienia, w postaci struktury:
+      * _code_ <= zawsze \
+Możliwe wartości: "XadesSignature", "NationalNode", "Token", "Other". (W przypadku KSeF.Services nie implementujemy logowania tokenem, stąd nie wystąpi nigdy wartość "Token"). Wartość "FutureValue" oznacza kategorię nową, nieznaną w bieżącej wersji biblioteki KSeF.Client – jej faktyczny kod jest wtedy w polu _rawCode_.
+      * _rawCode_ \
+Kod kategorii w postaci zwróconej przez KSeF.
+      * _displayName_ \
+Nazwa kategorii do wyświetlenia.
+   * _code_ <= zawsze \
+Kod metody uwierzytelnienia.
+   * _displayName_ <= zawsze \
+Nazwa metody uwierzytelnienia do wyświetlenia.
+
+> W poprzednich wersjach rezultat zawierał także pole _authenticationMethod_ (np. "QualifiedSeal"). Obecnie KSeF.Services korzysta z operacji `GET /auth/rev2/{referenceNumber}`, która tego pola już nie zwraca (poprzednia operacja zostanie wyłączona 15.06.2027).
 
 * _status_ <= zawsze \
 Struktura z aktualnym stanem procesu:
@@ -1944,7 +1962,16 @@ Przykład:
 ```json
 {
     "startDate": "2025-10-23T12:43:15+00:00",
-    "authenticationMethod": "QualifiedSeal",
+    "authenticationMethodInfo":
+    {
+        "category": { 
+						"code": "XadesSignature", 
+						"rawCode": "XadesSignature",
+						"displayName": "Podpis XAdES" 
+					},
+        "code": "xades.ksef-certificate",
+        "displayName": "Certyfikat KSeF"
+    },
     "status": 
     {
         "code": 100,
@@ -3252,6 +3279,25 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 <!-- W Visual Studio wersję zmieniasz we właściwościach projektu Ksef.Services, u samego dołu sekcji Package/General (szybciej skoczyć do /License i przewinąć ekran w górę) -->
 
 # Lista zmian w programie 
+## wersja 1.0.0.4
+2026-12-09
+* Kompilacja z aktualną biblioteką MF (2.11.0), poprawione parsowanie wyrażeń JSON w argumencie body obsługi pozostałych żądań (por. [pozostałe](#pozostałe)). 
+* Aktualizacja pakietów Microsoft (Microsoft.Extensions.Hosting, System.Security.Cryptography.ProtectedData) do wersji 10.0.15, zgodnej z zależnościami biblioteki MF.
+* [DownloadInvoices](#downloadinvoices): obsługa paczek faktur w formacie TAR.GZ (od wersji 2.7.0 biblioteki MF domyślny format eksportu) oraz ZIP. Format paczki jest rozpoznawany automatycznie.
+* [OpenBatchSession](#openbatchsession): jawne wskazanie w żądaniu formatu ZIP wysyłanej paczki faktur.
+* [GetAuthStatus](#getauthstatus): przejście na operację `GET /auth/rev2/{referenceNumber}` (poprzednia zostanie wyłączona 15.06.2027). Zmiana w strukturze rezultatu: zamiast pola _authenticationMethod_ zwracana jest struktura _authenticationMethodInfo_.
+
+## wersja 1.0.0.3
+2026-07-04
+* Kompilacja z aktualną biblioteką MF (2.6.1), wykorzystanie identyfikatorów kluczy publicznych przy otwieraniu sesji wysyłania (OpenBatchSession, OpenOnlineSession) oraz pobierania (SubmitInvoiceRequest).
+
+## wersja 1.0.0.2
+2026-04-13
+* Drobna poprawka w logowaniu (przechwycenie błędu chwilowego braku dostępu do pliku loga)
+
+## wersja 1.0.0.1
+2026-01-10
+* Drobna poprawka w logowaniu przebiegu żądań HTTP
 
 ## wersja 1.0.0.0
 2025-12-25

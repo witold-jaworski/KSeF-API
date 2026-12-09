@@ -99,8 +99,12 @@ namespace KSeF.Services.Api
 				cryptographyService,
 				cancellationToken: cancellationToken);
 
-			// Rozpakowanie ZIP
-			Dictionary<string, string> unzippedFiles = await UnzipAsync(decryptedArchiveStream, cancellationToken);
+			// Rozpakowanie paczki. Od wersji KSeF.Client, w której InvoiceExportRequest.CompressionType ma domyślnie TarGz,
+			// paczka może być w formacie TAR.GZ albo ZIP. Format rozpoznajemy po nagłówku odszyfrowanych danych
+			// (pole package.CompressionType może nie zostać przekazane w danych wejściowych, a jego wartość domyślna to Zip).
+			Dictionary<string, string> unzippedFiles = IsGZip(decryptedArchiveStream)
+				? await UnTarGzAsync(decryptedArchiveStream, cancellationToken)
+				: await UnzipAsync(decryptedArchiveStream, cancellationToken);
 
 			foreach ((string fileName, string content) in unzippedFiles)
 			{
@@ -174,6 +178,54 @@ namespace KSeF.Services.Api
 				using StreamReader reader = new(entryStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
 				string content = await reader.ReadToEndAsync(cancellationToken);
 				files[entry.Name] = content;
+			}
+
+			return files;
+		}
+
+		/// <summary>
+		/// Sprawdza, czy strumień zaczyna się od nagłówka GZip (0x1F 0x8B). Pozycja strumienia nie ulega zmianie.
+		/// </summary>
+		protected static bool IsGZip(Stream stream)
+		{
+			long position = stream.Position;
+			int b0 = stream.ReadByte();
+			int b1 = stream.ReadByte();
+			stream.Position = position;
+			return b0 == 0x1F && b1 == 0x8B;
+		}
+
+		/// <summary>
+		/// Rozpakowuje archiwum TAR.GZ ze strumienia i zwraca słownik plików (nazwa -> zawartość).
+		/// Klucze to same nazwy plików (bez ścieżek katalogów), tak jak w UnzipAsync.
+		/// </summary>
+		protected static async Task<Dictionary<string, string>> UnTarGzAsync(
+			Stream tarGzStream,
+			CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(tarGzStream);
+
+			Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
+
+			using GZipStream gzip = new(tarGzStream, CompressionMode.Decompress, leaveOpen: true);
+			using System.Formats.Tar.TarReader tar = new(gzip, leaveOpen: true);
+
+			while (await tar.GetNextEntryAsync(copyData: false, cancellationToken) is { } entry)
+			{
+				if (entry.EntryType is not (System.Formats.Tar.TarEntryType.RegularFile or System.Formats.Tar.TarEntryType.V7RegularFile)
+					|| entry.DataStream == null)
+				{
+					continue;
+				}
+
+				string name = Path.GetFileName(entry.Name);
+				if (string.IsNullOrWhiteSpace(name))
+				{
+					continue;
+				}
+
+				using StreamReader reader = new(entry.DataStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+				files[name] = await reader.ReadToEndAsync(cancellationToken);
 			}
 
 			return files;

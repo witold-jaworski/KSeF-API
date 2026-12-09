@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-KSeF.Services-9ce86c9c-cf40-4880-b555-711f0cc90d72</UserSecretsId>
     <!-- <VersionPrefix>alpha-</VersionPrefix> --> <!-- z tym elementem lepiej nie eksperymentuj, bo to może *zepsuć kompilację* -->
-    <ProductVersion>1.0.0.0</ProductVersion>
+    <ProductVersion>1.0.0.4</ProductVersion>
     <FileVersion>$(VersionPrefix)$(ProductVersion)</FileVersion>
     <AssemblyVersion>$(VersionPrefix)$(ProductVersion)</AssemblyVersion>
     <InformationalVersion>$(ProductVersion)</InformationalVersion>
@@ -14,8 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.7" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.7" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>

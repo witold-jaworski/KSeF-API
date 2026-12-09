@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using KSeF.Client.Http;
-using KSeF.Client.Core.Models;
+using KSeF.Client.Core.Models.Authorization.Rev2;
 
 namespace KSeF.Services.Api
 {
@@ -19,9 +19,9 @@ namespace KSeF.Services.Api
 			public required string ReferenceNumber { get; set; } //Zwrócone przez SubmitXadesAuthRequest
 			public required string AuthToken { get; set; } //token z AuthenticationToken, zwróconej przez SubmitXadesAuthRequest
 		}
-		//	Rezultat:	verbatim z KSeF.Client (AuthStatus)
+		//	Rezultat:	verbatim z KSeF.Client (AuthStatusRev2, GET /auth/rev2/{referenceNumber})
 		protected InputData? _input;
-		protected AuthStatus? _output;
+		protected AuthStatusRev2? _output;
 
 		public override bool RequiresInput { get { return true; } }
 
@@ -39,7 +39,7 @@ namespace KSeF.Services.Api
 		{
 			Debug.Assert(_input != null);
 			Debug.Assert(_ksefClient != null);
-			_output = await _ksefClient.GetAuthStatusAsync(_input.ReferenceNumber, _input.AuthToken, stopToken);
+			_output = await _ksefClient.GetAuthStatusRev2Async(_input.ReferenceNumber, _input.AuthToken, stopToken);
 		}
 
 		public override string SerializeResults()

@@ -9,7 +9,7 @@ using KSeF.Client.Http;
 
 namespace KSeF.Services.Api
 {
-	//Stworzenie interaktywnej sesji wysyłania faktur sprzedaży
+	//Stworzenie wsadowej sesji wysyłania faktur sprzedaży
 	[HandlesRequest("OpenBatchSession")]
 	internal class OpenBatchSession : HandlerBase
 	{
@@ -68,17 +68,17 @@ namespace KSeF.Services.Api
 			var builder = OpenBatchSessionRequestBuilder.Create()
 				.WithFormCode(inp.InvoiceFormat.SystemCode, inp.InvoiceFormat.SchemaVersion, inp.InvoiceFormat.Value)
 				.WithOfflineMode(inp.OfflineMode)
-				.WithBatchFile(fileSize: zipMeta.FileSize, fileHash: zipMeta.HashSHA);
+				//Wskazujemy Zip, bo BuildZip() tworzy paczkę ZIP (dokumentacja API podaje, że domyślnym typem jest Zip, ale lepiej to jawnie określić)
+				.WithBatchFile(fileSize: zipMeta.FileSize, fileHash: zipMeta.HashSHA, compressionType: CompressionType.Zip);
 					foreach (var p in _params.Parts)
 					{
 						builder = builder.AddBatchFilePart(
 							ordinalNumber: p.OrdinalNumber,
-							fileName: $"part_{p.OrdinalNumber}.zip.aes",
 							fileSize: p.Metadata.FileSize,
 							fileHash: p.Metadata.HashSHA);
 					}
 			_params.Request = builder.EndBatchFile()
-				.WithEncryption(enc.EncryptionInfo.EncryptedSymmetricKey, enc.EncryptionInfo.InitializationVector)
+				.WithEncryption(enc.EncryptionInfo.EncryptedSymmetricKey, enc.EncryptionInfo.InitializationVector, enc.EncryptionInfo.PublicKeyId)
 				.Build();
 
 			return Task.CompletedTask;

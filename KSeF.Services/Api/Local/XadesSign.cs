@@ -126,7 +126,8 @@ namespace KSeF.Services.Api.Local
 		//Podpisanie pliku za pomocą pobranego certyfikatu
 		public override Task ProcessAsync(CancellationToken stopToken)
 		{
-			string signedXML = SignatureService.Sign(_input.xml, _input.certificate);
+			string signedXML = "";
+			if (_input.certificate != null) signedXML = SignatureService.Sign(_input.xml, _input.certificate);
 			signedXML ??= ""; //Na wszelki wypadek - gdy coś poszło nie tak i SignAsync zwróciło null, zwróci pusty plik
 			if (_output.SignedFile != null)
 				File.WriteAllText(_output.SignedFile, signedXML);

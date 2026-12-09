@@ -54,7 +54,7 @@ namespace KSeF.Services.Api
 
 			_params.Request = OpenOnlineSessionRequestBuilder.Create()
 				.WithFormCode(inp.InvoiceFormat.SystemCode, inp.InvoiceFormat.SchemaVersion, inp.InvoiceFormat.Value)
-				.WithEncryption(enc.EncryptionInfo.EncryptedSymmetricKey, enc.EncryptionInfo.InitializationVector)
+				.WithEncryption(enc.EncryptionInfo.EncryptedSymmetricKey, enc.EncryptionInfo.InitializationVector, enc.EncryptionInfo.PublicKeyId)
 				.Build();
 			
 			_output.Encryption.Base64Key = Convert.ToBase64String(enc.CipherKey);

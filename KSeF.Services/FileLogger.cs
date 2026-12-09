@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +19,7 @@ namespace KSeF.Services
 		private static string _folderPath = String.Empty;   //ścieżka do folderu, w którym mają być pliki logów 
 		private readonly static Lock _lock = new();       //semafor
 		private static string _filePath = String.Empty; //Ścieżka do pliku logu
+		private static string _backlog = String.Empty; //ewentualny tekst, który nie został wcześniej odnotowany w wyniku błędu dostępu do _filePath (czasami się w sieci zdarzają)
 		protected static bool IsInitailized()
 		{ 
 			if (_folderPath == String.Empty) //Spróbuj zainicjować:
@@ -71,7 +73,17 @@ namespace KSeF.Services
 		//	content: nowy fragment tekstu
 		protected static void AppendToFile(string content)
 		{
-			File.AppendAllText(_filePath, content);
+			try 
+			{
+				_backlog += content;
+				File.AppendAllText(_filePath, _backlog); //Jeżeli tu wystąpi błąd - tekst zostanie w _backlog, do następnej próby
+				_backlog = String.Empty;
+			}
+			catch (Exception e) //Odnotuj też ten wyjątek:
+			{
+				_backlog += ExceptionToString(e, LogLevel.Debug) + Environment.NewLine;
+			}
+			
 		}
 
 		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, 

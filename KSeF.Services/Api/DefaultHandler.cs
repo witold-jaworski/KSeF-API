@@ -50,7 +50,7 @@ namespace KSeF.Services.Api
 				}
 				else
 				{
-					_params.body = JsonExtensions.Parse(_input.Body.Replace('\'', '"'));
+					_params.body = JsonExtensions.Parse(_input.Body);
 					if (_params.body == null) throw new ArgumentException($"Cannot parse expression '{_input.Body}'", "body");
 				}
 			}

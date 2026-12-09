@@ -109,9 +109,9 @@ namespace KSeF.Services
 					string contentText = contentReader.ReadToEnd();
 
 					//Na koniec: maskowanie w tekście ewentualnych tokenów 
-#if !DEBUG			//(wyłączam dla wersji deweloperskiej) 
-					if(contentText == "application/json") LoggerExtensions.MaskRestrictedFields(ref contentText);
-#endif
+					//(w wersji "do publikacji" - włączyłem na RELASE ) 
+					if(contentType == "application/json") LoggerExtensions.MaskRestrictedFields(ref contentText);
+
 					return $"\t\t{contentText.Replace("\n", "\n\t\t")}";
 				}
 				else return "\t\t--- cannot buffer this data (timeout) --- ";
@@ -130,7 +130,7 @@ namespace KSeF.Services
 				if (includeHeaders)
 				{
 					if (request.Headers != null)
-						str.AppendLine($"\tHTTP Headers:\n\t{request.Headers.ToString().Replace("\n", "\n\t")}");
+						str.AppendLine($"\tHTTP Headers:\n{LoggerExtensions.LogRequestHeaders(request.Headers)}");
 					else
 						str.AppendLine("\t-- no HTTP headers --");
 				}
