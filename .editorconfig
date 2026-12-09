@@ -1,0 +1,15 @@
+﻿[*.cs]
+
+# Default severity for all analyzer diagnostics (Ustawienie na "none" zupełnie wyłącza tę analizę)
+# dotnet_analyzer_diagnostic.severity = none
+
+# IDE0079: Remove unnecessary suppression
+dotnet_diagnostic.IDE0079.severity = none
+# CA1854: use IDictionary.TryGetValue instead of ContainsKey and indexer access for retrieving values from a dictionary, because TryGetValue is more efficient
+dotnet_diagnostic.CA1854.severity = none
+# CA1864:Prefer a 'TryAdd' call over an 'Add' call guarded by a 'ContainsKey' check. 
+dotnet_diagnostic.CA1864.severity = none
+# CA2208: Method <...> passes '<wpisany z ręki tekst>' as the paramName argument <(czyli argument 2)> to a ArgumentException constructor.
+dotnet_diagnostic.CA2208.severity = none
+# CA1416: This call site is reachable on all platforms. '<...>' is only supported on: 'windows'.
+dotnet_diagnostic.CA1416.severity = none

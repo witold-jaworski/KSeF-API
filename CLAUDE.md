@@ -28,5 +28,6 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 ## Git
 - Repozytorium: github.com/witold-jaworski/KSeF-API, gałąź `master`.
 - Commit tylko na prośbę; push wykonuje użytkownik.
-- `Uwagi.md`, `ProjectUpdates.txt`, `readme.html`, `.editorconfig` są celowo poza repozytorium – nie dodawaj ich.
+- `Uwagi.md`, `ProjectUpdates.txt`, `readme.html` są celowo poza repozytorium – nie dodawaj ich.
+- `.editorconfig` wyłącza wybrane ostrzeżenia analizatorów (IDE0079, CA1854, CA1864, CA2208, CA1416) – nowe wyłączenia dodawaj tam, a nie przez `#pragma`.
 - Prywatne notatki dla Claude: `CLAUDE.local.md` (ignorowany przez Git).
