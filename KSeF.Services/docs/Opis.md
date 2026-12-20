@@ -454,6 +454,11 @@ Podobnie, czas "after" z zapisu o rozpoczęciu zamykania alikacji, odnotowany pr
 Info	2025-07-23 08:16:50.690 <Microsoft.Hosting.Lifetime> after 17.744s:
 	Application is shutting down...
 ```
+<a name="ref-abnormal-termination"></a>Jeżeli przyczyną zakończenia programu nie było polecenie [END](#end), tylko utrata połączenia z Klientem (np. dlatego, że jego proces nagle się zakończył), w dzienniku znajdziesz ostrzeżenie "Abnormal termination" z podaną przyczyną:
+```
+Warning	2026-12-20 14:05:12.318 <KSeF.Services.Worker> after 2.114s:
+	Abnormal termination: client has closed the input pipe without sending the END command
+```
 Korzystając z funkcji wbudowanych w standardowego hosta serwisów .NET, można ustalić inny poziom szczegółowości logowania dla każdego z obiektów "wpisujących się" do dziennika. Służy do tego sekcja **"Logging"** pliku *KSeF.Services.json*: <a name="ref-log-settings"></a>
 ```json
 {
@@ -512,6 +517,8 @@ _[=> spis treści](#spis-tresci)_
 ARGUMENTY: brak
 
 REZULTAT: nie zwraca żadnych danych, bo kończy działanie programu.
+
+Program kończy działanie także bez tego polecenia, gdy Klient zamknie potok *.in* (Windows robi to automatycznie, gdy proces Klienta przestaje działać), albo gdy nie otworzy go w ciągu 60 sekund od otwarcia potoku *.out*. Taki przypadek jest odnotowywany w [dzienniku](#ref-abnormal-termination) jako "Abnormal termination".
 
 UWAGI: \
 Po wywołaniu polecenia **END** Klient może odczekać chwilkę (np. pół sekundy) i zamknąć wszystkie otwarte strumienie potoków nazwanych.
@@ -3289,6 +3296,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu.
 * Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
 * Zamknięcie potoku diagnostycznego *.sta* przez Klienta nie kończy już działania programu. Wyłącza tylko raportowanie jego stanu.
+* Zakończenie programu z powodu utraty połączenia z Klientem (a nie polecenia [END](#end)) jest odnotowywane w dzienniku jako "Abnormal termination". Klient ma teraz 60 sekund na otwarcie potoku *.in* po otwarciu *.out*: potem program sam się zamyka, zamiast czekać w nieskończoność.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem i odświeżanie tokena dostępowego.
 

@@ -12,9 +12,10 @@ namespace KSeF.Services
 	//czy już można odczytać odpowiedź z potoku *.out (czyli czy aktualny status to ServicesState.READ).
 	//(Jeżeli w potok *.out jeszcze nie zostały wpisane dane, a Klient wywołał polecenie odczytu z tego potoku, to Klient "zastyga"
 	//w oczekiwaniu na odczyt. Odczytywanie stale wysyłanych "anonsów" ze strumienia diagnostycznego pozwala uniknać takiej sytuacji).
-	public class Indicator(ILogger<Indicator> logger) : BackgroundService
+	public class Indicator(ILogger<Indicator> logger, IHostApplicationLifetime hostLifetime) : BackgroundService
 	{
 		private readonly ILogger<Indicator> _logger = logger;
+		private readonly IHostApplicationLifetime _hostLifetime = hostLifetime;
 		private StreamWriter _stream = StreamWriter.Null;
 
 		protected override async Task ExecuteAsync(CancellationToken stopToken)
@@ -46,9 +47,15 @@ namespace KSeF.Services
 				}
 				catch (IOException ex) //Klient zamknął swój koniec potoku. Ma do tego prawo, a nieobsłużony wyjątek zatrzymałby cały program
 				{
-					_logger.LogInformation("Client has closed the diagnostic pipe ({Message}). Status reporting is turned off", ex.Message);
 					CloseBrokenStream();
-					return; //Kończymy tylko ten serwis - Worker działa dalej
+					if (Program.State.Is(ServicesState.INIT)) //Klient nie otworzył jeszcze potoku *.in: zapewne przestał działać w trakcie łączenia
+					{
+						_logger.LogWarning("Abnormal termination: client has closed the diagnostic pipe before opening the input pipe");
+						_hostLifetime.StopApplication();
+					}
+					else //Kończymy tylko ten serwis - Worker działa dalej (i sam wykryje, gdyby Klient przestał działać)
+						_logger.LogInformation("Client has closed the diagnostic pipe ({Message}). Status reporting is turned off", ex.Message);
+					return;
 				}
 				_logger.LogTrace("Client has read status line: {status}", status); 
 				DateTime cur = DateTime.Now; //To dokładny czas odczytania stanu przez Klienta
