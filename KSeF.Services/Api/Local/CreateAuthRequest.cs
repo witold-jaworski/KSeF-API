@@ -38,8 +38,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 			_output.XmlContent = BuildAuthRequest(input.Challenge, input.Nip, input.Iid, input.NipVatUe, input.UseFingertip);
 			return Task.CompletedTask;
 		}

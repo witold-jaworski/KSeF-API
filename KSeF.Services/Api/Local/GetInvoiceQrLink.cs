@@ -37,8 +37,7 @@ namespace KSeF.Services.Api.Local
 		//--- z całego interfejsu zmianie ulega tylko PrepareInput: -----
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 
 			//Zamień przekazaną fakturę na bajty:
 			byte[] bytes = GetBytes(input.InvoiceBase64, input.InvoiceFile, "invoiceFile");

@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using KSeF.Client.Core.Exceptions;
 
 //Moduł na różne statyczne klasy z metodami rozszerzającymi funkcjonalność klas standardowych 
@@ -247,14 +248,14 @@ namespace KSeF.Services
 			try { doc = JsonDocument.Parse(json); }
 			catch (JsonException ex)
 			{
-				throw new JsonException($"Failed to parse received data:\n\t'{input}'\n{ex.Message}", ex);
+				throw new JsonException($"Failed to parse received data: {ex.Message}", ex);
 			}
 
 			using (doc)
 			{
 				var root = doc.RootElement;
 				if (root.ValueKind != JsonValueKind.Array && root.ValueKind != JsonValueKind.Object)
-					throw new JsonException($"Expected a list or an object, got {root.ValueKind}:\n\t'{input}'");
+					throw new JsonException($"Expected a list or an object, got {root.ValueKind}");
 				return ToDynamic(root)!;
 			}
 		}
@@ -338,7 +339,7 @@ namespace KSeF.Services
 			}
 
 			if (inString)
-				throw new JsonException($"Unterminated string in received data:\n\t'{input}'");
+				throw new JsonException("Unterminated string in received data");
 			return sb.ToString();
 		}
 
@@ -378,12 +379,15 @@ namespace KSeF.Services
 	public static class LoggerExtensions
 	{
 
-		//Pomocnicza funkcja, maskująca zawartość wskazanego pola w teksćie JSON (na potrzeby loga)
+		//Maskowanie poufnych pól w tekstach JSON (na potrzeby loga)
 		private const int MASK_BORDER_LENGTH = 5;
 		private const string MASK_FIELD = "(...)";
 		private const string MASK_DATA = "{...}";
 		private const string RESTRICTED_REQUESTS = "#EncodeData, #DecodeData, #FromBase64, #ToBase64"; //Danych tych żądań w ogóle nie pokazuj
-		private readonly static string[] _maskedFields = ["privateKeyPem","token", "certificatePem", "accessToken", "refreshToken"];
+		//Pola, których wartości ukrywamy w całości (hasła, klucze):
+		private readonly static string[] _hiddenFields = ["password", "pwd", "privateKeyPem", "base64Key", "cipherKey", "authorization"];
+		//Pola, w których pokazujemy tylko pierwsze i ostatnie znaki (aby w logu można było odróżnić od siebie np. kolejne tokeny):
+		private readonly static string[] _maskedFields = ["token", "certificatePem", "accessToken", "refreshToken", "authToken"];
 		//Odnotowuje w logu dane przekazane wraz z żądaniem (tylko gdy logLevel jest Debug lub Trace)
 		//Argumenty:
 		//	request:	żądanie
@@ -417,53 +421,39 @@ namespace KSeF.Services
 
 			logger.LogDebug("Sending (processed) result to the caller:\n\n\t{result}\n", json);
 		}
+		//Wyrażenie wyszukujące w tekście JSON pola z list _hiddenFields i _maskedFields. Wielkość liter w nazwach pól nie ma znaczenia 
+		//(bo nie ma go także przy deserializacji danych wejściowych). Grupy: 
+		//	head:	nazwa pola z dwukropkiem,
+		//	field:	sama nazwa pola, 
+		//	open, value, close:	wartość pola i jej ograniczniki.
+		//Rozpoznaje ograniczniki: ", ' (por. JsonExtensions.Parse()) i \" (JSON zagnieżdżony w innym tekście JSON).
+		//Działa także dla niepoprawnego JSON: wartość bez ogranicznika końcowego jest maskowana do końca tekstu.
+		//Pomija wartości null oraz zagnieżdżone obiekty i listy (ale przeszukuje ich wnętrza).
+		private readonly static Regex _restrictedFieldsRegex = new(
+			@"(?<head>(?<q>\\""|""|')(?<field>" + string.Join('|', _hiddenFields.Concat(_maskedFields)) + @")\k<q>\s*:\s*)" +
+			@"(?:(?<open>\\"")(?<value>(?>\\\\\\""|\\\\\\\\|(?!\\"").)*)(?<close>\\""|\z)" +
+			@"|(?<open>"")(?<value>(?>[^""\\]+|\\.)*)(?<close>""|\\?\z)" +
+			@"|(?<open>')(?<value>(?>[^']+|'')*)(?<close>'|\z)" +
+			@"|(?!null\b|[\s{\[])(?<value>[^,}\]\r\n]+))",
+			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline | RegexOptions.Compiled);
+
 		//Pomocnicze: maskuje w tekście zastrzeżone pola
 		//Argumenty:
 		//	json: tekst do ewentualnej modyfikacji.
 		public static void MaskRestrictedFields(ref string json)
 		{
-			foreach (var field in _maskedFields) 	
-					MaskFieldValue(ref json, field);
+			json = _restrictedFieldsRegex.Replace(json, MaskMatch);
 		}
-		//Argumenty:
-		//	json:			tekst struktury JSON
-		//	fieldName:		maskowane pole. Zakładam, że to wartość Base64, która nie będzie zawierała cudzysłowu jako znaku specjalnego
-		//Zwraca true, gdy tekst json został zmodyfikowany, w przeciwnym razie - false.
-		private static bool MaskFieldValue(ref string json, string fieldName)
-		{
-			int i = 0, i1, i2;
-			bool ret = false;
-			do //fieldName może wystąpić w tekście więcej niż raz, stąd poniższe kroki są w pętli
-			{
-				i = json.IndexOf(fieldName, i);
-				if (i < 0) return ret;
-				i = json.IndexOf(':', i);
-				if (i < 0 ) return ret; //
-				i1 = json.IndexOf('"', i); //cudzysłów otwierający
-				i2 = json.IndexOf('{', i); //klamra otwierająca
-				if (i1 < 0 ) return ret;  //pomiń,
-				if (i2 > 0 && i2 < i1) return ret; //pomiń także, jeżeli następnym po ':' znakiem jest klamra, a nie '"'
-				i2 = json.IndexOf('"', i1 + 1); //OK, od tej linii i2 to cudzysłów zamykający
-				if (i2 < 0) return ret;
-				ret |= true;
-				var result = new StringBuilder();
-				result.Append(json.AsSpan(0, i1 + 1)); //Wstaw początek - do cudzysłowu (włącznie)
-				var len = i2 - i1 - 1;
-				if (len <= (2 * MASK_BORDER_LENGTH))
-				{
-					result.Append(MASK_FIELD);
-				}
-				else
-				{
-					result.Append(json.AsSpan(i1 + 1, MASK_BORDER_LENGTH));
-					result.Append(MASK_FIELD);
-					result.Append(json.AsSpan(i2 - MASK_BORDER_LENGTH, MASK_BORDER_LENGTH));
-				}
-				result.Append(json.AsSpan(i2));
-				json = result.ToString();
 
-			} while (i <  json.Length);
-			return ret;
+		//Pomocnicza: zwraca tekst, który ma zastąpić znalezione pole
+		private static string MaskMatch(Match match)
+		{
+			string value = match.Groups["value"].Value;
+			string masked = MASK_FIELD;
+			bool hideAll = _hiddenFields.Contains(match.Groups["field"].Value, StringComparer.OrdinalIgnoreCase);
+			if (!hideAll && value.Length > 4 * MASK_BORDER_LENGTH) //krótkich wartości nie pokazujemy nawet częściowo
+				masked = value[..MASK_BORDER_LENGTH] + MASK_FIELD + value[^MASK_BORDER_LENGTH..];
+			return match.Groups["head"].Value + match.Groups["open"].Value + masked + match.Groups["close"].Value;
 		}
 
 		//Konwersja nagłówków żądania HTTP na string do logwania (ukrywa dane logowania)

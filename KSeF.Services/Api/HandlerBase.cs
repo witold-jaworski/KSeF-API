@@ -2,6 +2,7 @@
 using KSeF.Client.Core.Interfaces.Clients;
 using KSeF.Client.Core.Interfaces.Rest;
 using KSeF.Client.Core.Models.Authorization;
+using KSeF.Client.Http;
 using System;
 using System.Buffers.Text;
 using System.Collections.Generic;
@@ -95,6 +96,30 @@ namespace KSeF.Services.Api
 		public abstract string SerializeResults();
 
 		//---- Metody pomocnicze, wykorzystywane przez klasy potomne (aby nie duplikować kodu) ----
+
+		//Deserializuje dane wejściowe żądania
+		//Argumenty:
+		//	data:	tekst JSON otrzymany od Klienta
+		//Używaj tej metody zamiast JsonUtil.Deserialize(), bo tamta umieszcza w komunikacie o błędzie początek 
+		//przetwarzanego tekstu. W ten sposób do logu mogłyby trafić hasła lub klucze.
+		//(Otrzymane dane są i tak odnotowane w logu na poziomie Debug, z zamaskowanymi poufnymi polami).
+		protected static T ParseInput<T>(string data)
+		{
+			try
+			{
+				return JsonUtil.Deserialize<T>(data);
+			}
+			catch (InvalidOperationException ex) //Ten sam typ wyjątku, co w JsonUtil - aby Klient otrzymał ten sam hResult
+			{
+				var details = ex.InnerException switch
+				{
+					JsonException jex => jex.Message,
+					InvalidOperationException => "the data is empty (null)",
+					_ => ex.InnerException?.GetType().Name ?? "unknown error"
+				};
+				throw new InvalidOperationException($"Cannot parse data of the request: {details}", ex.InnerException as JsonException);
+			}
+		}
 
 		//Ładuje certyfikat, który może być podany na różne sposoby (plik/string PEM),
 		//w "jednym kawałku" albo z wydzielonym kluczem prywatnym.

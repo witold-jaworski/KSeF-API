@@ -39,8 +39,7 @@ namespace KSeF.Services.Api
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			_input = JsonUtil.Deserialize<InputData>(data);
-			if (_input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			_input = ParseInput<InputData>(data);
 			if (_input.Body != null)
 			{
 				if (_input.Body.StartsWith('<'))
@@ -51,7 +50,7 @@ namespace KSeF.Services.Api
 				else
 				{
 					_params.body = JsonExtensions.Parse(_input.Body);
-					if (_params.body == null) throw new ArgumentException($"Cannot parse expression '{_input.Body}'", "body");
+					if (_params.body == null) throw new ArgumentException("Cannot parse the expression in this field", "body");
 				}
 			}
 			_params.method = new HttpMethod(_input.Method);

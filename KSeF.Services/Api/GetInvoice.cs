@@ -35,8 +35,7 @@ namespace KSeF.Services.Api
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			_input = JsonUtil.Deserialize<InputData>(data);
-			if (_input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			_input = ParseInput<InputData>(data);
 			_output.InvoiceFile = ValidateForOutput(_input.DstFile, "dstFile");
 			return Task.CompletedTask;
 		}

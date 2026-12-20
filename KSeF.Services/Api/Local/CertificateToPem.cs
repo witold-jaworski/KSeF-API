@@ -46,8 +46,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			_input = JsonUtil.Deserialize<InputData>(data);
-			if (_input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			_input = ParseInput<InputData>(data);
 			if (_input.CertificateFile != null) _input.CertificateFile = ValidateForInput(_input.CertificateFile, "certificateFile");
 			if (_input.PrivateKeyFile != null) _input.PrivateKeyFile = ValidateForInput(_input.PrivateKeyFile, "privateKeyFile");
 			return Task.CompletedTask;

@@ -43,8 +43,7 @@ namespace KSeF.Services.Api
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			_input = JsonUtil.Deserialize<InputData>(data);
-			if (_input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			_input = ParseInput<InputData>(data);
 
 			_input.DstFolder = ValidateForInput(_input.DstFolder, "fieldName"); //ForInput, bo ten folder musi istnieć
 			_output.IsTruncated = _input.Package.IsTruncated;

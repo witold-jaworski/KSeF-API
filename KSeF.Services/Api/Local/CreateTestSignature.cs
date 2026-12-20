@@ -37,8 +37,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var inp = JsonUtil.Deserialize<InputData>(data);
-			if (inp == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var inp = ParseInput<InputData>(data);
 
 			//Najpierw wypełnijmy strukturę _input polami "technicznymi":
 			AcceptCommonParameters(inp.Encryption, inp.ValidFrom, inp.ValidTo, inp.SaveTo);

@@ -55,8 +55,7 @@ namespace KSeF.Services.Api
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 
 			if(input.Challenge != null) //Zbuduj w pamięci plik XML i go podpisz
 			{

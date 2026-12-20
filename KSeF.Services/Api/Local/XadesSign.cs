@@ -73,8 +73,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var inp = JsonUtil.Deserialize<InputData>(data);
-			if (inp == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var inp = ParseInput<InputData>(data);
 
 			if (inp.SrcFile != null)
 				_input.xml = File.ReadAllText(ValidateForInput(inp.SrcFile, "srcFile"));

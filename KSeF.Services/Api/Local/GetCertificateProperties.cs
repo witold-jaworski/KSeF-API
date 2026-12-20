@@ -33,8 +33,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var inp = JsonUtil.Deserialize<InputData>(data);
-			if (inp == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var inp = ParseInput<InputData>(data);
 			if (inp.CertificateFile != null) _cert = LoadCertificate(inp.CertificateFile, null, inp.PrivateKeyFile, inp.PrivateKeyPem, true, inp.Password ?? "");
 			if (inp.CertificatePem != null) _cert = LoadCertificate(null,inp.CertificatePem, inp.PrivateKeyFile, inp.PrivateKeyPem, true, inp.Password ?? "");
 			if (inp.SignedXmlFile != null) 	inp.SignedXml = File.ReadAllText(ValidateForInput(inp.SignedXmlFile, "signedXmlFile"));

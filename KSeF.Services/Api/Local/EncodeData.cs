@@ -52,8 +52,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 			if (input.PlainBase64 == null || input.PlainBase64 == "") throw new ArgumentException($"No data field - nothing to encrypt", "plainBase64");
 			_params.plainData = Convert.FromBase64String(input.PlainBase64);
 

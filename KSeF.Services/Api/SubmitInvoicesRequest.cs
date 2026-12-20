@@ -46,8 +46,7 @@ namespace KSeF.Services.Api
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 
 			_params.AccessToken = input.AccessToken;
 			_params.Request.Filters = input.Filters;

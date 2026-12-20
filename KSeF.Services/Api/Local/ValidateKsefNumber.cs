@@ -40,8 +40,7 @@ namespace KSeF.Services.Api.Local
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
-			var input = JsonUtil.Deserialize<InputData>(data);
-			if (input == null) throw new ArgumentException($"Cannot parse expression '{data}'", nameof(data));
+			var input = ParseInput<InputData>(data);
 			if (input.NumberKsef == null) throw new ArgumentException($"No data field - nothing to check", "numberKsef");
 			_output.Result = IsValid(input.NumberKsef, out string? crc);
 			_output.Crc = crc;

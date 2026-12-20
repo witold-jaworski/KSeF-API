@@ -108,9 +108,9 @@ namespace KSeF.Services
 					//...a z MemoryStream - odczytaj do tekstu:
 					string contentText = contentReader.ReadToEnd();
 
-					//Na koniec: maskowanie w tekście ewentualnych tokenów 
+					//Na koniec: maskowanie w tekście ewentualnych tokenów, haseł i kluczy (także dla "application/problem+json")
 					//(w wersji "do publikacji" - włączyłem na RELASE ) 
-					if(contentType == "application/json") LoggerExtensions.MaskRestrictedFields(ref contentText);
+					if(contentType.EndsWith("json", StringComparison.OrdinalIgnoreCase)) LoggerExtensions.MaskRestrictedFields(ref contentText);
 
 					return $"\t\t{contentText.Replace("\n", "\n\t\t")}";
 				}

@@ -69,6 +69,7 @@ wersja 1.0.0
     - [/posts](#posts)
     - [(pozostałe)](#pozostałe-1)
 - [Lista zmian w programie](#lista-zmian-w-programie)
+  - [wersja 1.0.0.5](#wersja-1005)
   - [wersja 1.0.0.4](#wersja-1004)
   - [wersja 1.0.0.3](#wersja-1003)
   - [wersja 1.0.0.2](#wersja-1002)
@@ -484,6 +485,9 @@ W pliku *KSeF.Services.json* pokazanym powyżej, klasa *Microsoft.Hosting.Lifeti
 
 > [!TIP]
 > Śledzenie żądań i odpowiedzi HTTP działa od poziomu **Debug**. Aby w dzienniku zostały odnotowane także nagłówki HTTP użyte w komunikacji, ustaw poziomu **Trace**, przynajmniej dla klasy "**KSeF.Services.HttpRequestsObserver**".
+
+> [!NOTE]
+> W dzienniku program ukrywa hasła i klucze prywatne/symetryczne, a tokeny i certyfikaty pokazuje tylko częściowo (pierwsze i ostatnie 5 znaków). Danych poleceń *#EncodeData*, *#DecodeData*, *#FromBase64* i *#ToBase64* nie zapisuje w ogóle. 
 
 > [!NOTE] 
 > Lepiej pozostawić klasę "**KSeF.Services.Indicator**" na poziomie **Information** lub wyższym. Jeżeli domyślnym poziomem jest *Debug* lub *Trace*, odnotuj to jako odpowiedni wyjątek w *.json*. W trybie **Trace** *Indicator* bombarduje informacjami o tym, że Klient odczytał status serwera ze strumienia **.sta*. Taka możliwość może się przydać tylko do debugowania jakichś szczególnych przypadków.
@@ -3281,6 +3285,12 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 <!-- W Visual Studio wersję zmieniasz we właściwościach projektu Ksef.Services, u samego dołu sekcji Package/General (szybciej skoczyć do /License i przewinąć ekran w górę) -->
 
 # Lista zmian w programie 
+## wersja 1.0.0.5
+2026-12-20
+* Dzienniki programu: hasła i klucze (pola _password_, _pwd_, _privateKeyPem_, _base64Key_, _cipherKey_) są teraz ukrywane w całości, a token _authToken_ - maskowany tak jak pozostałe tokeny. Maskowanie działa także dla niepoprawnych tekstów JSON oraz dla odpowiedzi serwera w formacie _application/problem+json_.
+* Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu.
+* Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_.
+
 ## wersja 1.0.0.4
 2026-12-09
 * Kompilacja z aktualną biblioteką MF (2.11.0), poprawione parsowanie wyrażeń JSON w argumencie body obsługi pozostałych żądań (por. [pozostałe](#pozostałe)). 
