@@ -77,7 +77,7 @@ namespace KSeF.Services
 			}
 
 			//W logu umieszczamy tylko dane typów z tego wyliczenia (jest szansa, że będą małe):
-			private const string LOGGED_MEDIA_TYPES = "text/plain;application/xml;application/json";
+			private const string LOGGED_MEDIA_TYPES = "text/plain;application/xml;application/json;application/problem+json";
 
 			//Pomocnicza funkcja, pozwalająca "podejrzeć" zawartość (body) wiadomości HTTP.
 			//Argumenty:
