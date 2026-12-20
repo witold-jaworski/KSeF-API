@@ -16,7 +16,7 @@ namespace KSeF.Services
 			--PipesPrefix      unique name prefix for the pipes opened by this server (program)
 
 			--TargetUrl        The API server. For KSeF servers use the TEST, DEMO and PROD symbols. 
-			                   If ommited, the TEST server is assumed.
+			                   If omitted, the TEST server is assumed.
 
 			Usage examples:
 
@@ -233,7 +233,7 @@ namespace KSeF.Services
 					.SetBasePath(dir)
 					.AddJsonFile(fname);
 			}
-			else Console.WriteLine($"Configuration file: '{dir}\\{fname}' does not exits");
+			else Console.WriteLine($"Configuration file: '{dir}\\{fname}' does not exist");
 		}
 
 		//Zwraca numer wersji programu
