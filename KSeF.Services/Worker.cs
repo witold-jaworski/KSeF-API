@@ -1,4 +1,4 @@
-using KSeF.Client.Core.Interfaces.Services;
+ï»¿using KSeF.Client.Core.Interfaces.Services;
 using System;
 using System.Diagnostics;
 using System.Text;
@@ -7,40 +7,40 @@ using System.Threading.Tasks;
 
 namespace KSeF.Services
 {
-	//Podstawowy serwis: wykonuje polecenia wys³ane do strumienia *.in, i po ich zakoñczeniu zwraca rezultat w strumieniu *.out
+	//Podstawowy serwis: wykonuje polecenia wysÅ‚ane do strumienia *.in, i po ich zakoÅ„czeniu zwraca rezultat w strumieniu *.out
     public class Worker(ILogger<Worker> logger, IHostApplicationLifetime hostLifetime, IServiceProvider serviceProvider,
 										IServiceScopeFactory scopeFactory, ILogger<HttpRequestsObserver> httpLogger) : BackgroundService
     {
-		private const string NODATA = "{}"; //Taki tekst odsy³aj Klientowi, gdy ¿¹danie nie zwróci³o ¿adnej wartoœci
+		private const string NODATA = "{}"; //Taki tekst odsyÅ‚aj Klientowi, gdy Å¼Ä…danie nie zwrÃ³ciÅ‚o Å¼adnej wartoÅ›ci
 
         private readonly ILogger<Worker> _logger = logger;
 		private readonly IHostApplicationLifetime _hostLifetime = hostLifetime;
 		private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-		private readonly ILogger<HttpRequestsObserver> _httpLogger = httpLogger; //dla "przelotnych" obiektów, œledz¹cych ¿¹dania HTTP (aby nie tworzyæ go co chwila)
+		private readonly ILogger<HttpRequestsObserver> _httpLogger = httpLogger; //dla "przelotnych" obiektÃ³w, Å›ledzÄ…cych Å¼Ä…dania HTTP (aby nie tworzyÄ‡ go co chwila)
 		private readonly IServiceProvider _serviceProvider = serviceProvider;
 		protected override async Task ExecuteAsync(CancellationToken stopToken)
         {
 			_logger?.LogInformation("Target server: '{server}', current user: '{user}'", Program.Config["TargetUrl"], Environment.UserName); //Informacyjnie
 
 			StreamWriter pipeOut = (StreamWriter) await Program.CreateNamedPipeAsync(".out", stopToken, logger : _logger);
-			//pierwsze await przekaza³o sterowanie do inicjalizacji nastêpnego serwisu (Indicator)
+			//pierwsze await przekazaÅ‚o sterowanie do inicjalizacji nastÄ™pnego serwisu (Indicator)
 			StreamReader pipeIn = (StreamReader) await Program.CreateNamedPipeAsync(".in", stopToken, forInput: true, logger: _logger);
 			bool canContinue = true;
 
-			//Tu jesteœ tylko raz - przy rozpoczêciu pracy
-			_logger?.LogDebug("Service started"); //Tu jesteœ tylko raz - przy rozpoczêciu pracy
+			//Tu jesteÅ› tylko raz - przy rozpoczÄ™ciu pracy
+			_logger?.LogDebug("Service started"); //Tu jesteÅ› tylko raz - przy rozpoczÄ™ciu pracy
 
-			while (!stopToken.IsCancellationRequested && canContinue) //z tej pêtli nie wychodzisz przez ca³y czas dzia³ania serwisu
+			while (!stopToken.IsCancellationRequested && canContinue) //z tej pÄ™tli nie wychodzisz przez caÅ‚y czas dziaÅ‚ania serwisu
             { 
 				Program.State.Set(ServicesState.STBY, _logger);
 
 				var request = await pipeIn.ReadLineAsync(stopToken);
-				var dataToRead = (request != null && request.EndsWith('\t')); //Tabulacja na koñcu ¿¹dania mo¿e byæ stosowana przez Klienta dzia³aj¹cego synchronicznie,
-																			  //i oznacza, ¿e do wczytania s¹ jeszcze dane
-				request = request?.Trim(); //OK< mo¿na usun¹æ tê ewentualn¹ spacjê
+				var dataToRead = (request != null && request.EndsWith('\t')); //Tabulacja na koÅ„cu Å¼Ä…dania moÅ¼e byÄ‡ stosowana przez Klienta dziaÅ‚ajÄ…cego synchronicznie,
+																			  //i oznacza, Å¼e do wczytania sÄ… jeszcze dane
+				request = request?.Trim(); //OK< moÅ¼na usunÄ…Ä‡ tÄ™ ewentualnÄ… spacjÄ™
 				_logger?.LogInformation("Received new request: '{request}'\n", request);
 
-				Program.State.Set(ServicesState.NREQ, _logger, request??""); //Kod asynchroniczny lepiej debugowaæ, pozostawiaj¹c ten status jest PRZED ew. breakpointem
+				Program.State.Set(ServicesState.NREQ, _logger, request??""); //Kod asynchroniczny lepiej debugowaÄ‡, pozostawiajÄ…c ten status jest PRZED ew. breakpointem
 
 				using var observer = new HttpRequestsObserver(_httpLogger);
 				using (DiagnosticListener.AllListeners.Subscribe(observer))
@@ -54,12 +54,12 @@ namespace KSeF.Services
 																						.GetHandlerFor(request, scope.ServiceProvider);
 							if (processor.RequiresInput || dataToRead)
 							{
-								Program.State.Set(ServicesState.WRTE, _logger, request, processor); //Bardzo wa¿ne, aby zmiana stanu by³a PRZED lini¹ odczytu:
+								Program.State.Set(ServicesState.WRTE, _logger, request, processor); //Bardzo waÅ¼ne, aby zmiana stanu byÅ‚a PRZED liniÄ… odczytu:
 								string? data = await pipeIn.ReadLineAsync(stopToken); dataToRead = false;
 								data = data.AsMultiLine(); //"rozpakuj" w ewntualny tekst wieloliniowy
 								//_logger?.LogDebug("Received data accompanying request '{request}':\n\n\t{data}\n", request, data?.Replace("\n","\n\t"));
 								_logger?.LogRequestData(request, data);
-								if (processor.RequiresInput) //Na wszelki wypadek, gdybœ po stronie Klienta wys³a³ coœ "przez pomy³kê"
+								if (processor.RequiresInput) //Na wszelki wypadek, gdybÅ› po stronie Klienta wysÅ‚aÅ‚ coÅ› "przez pomyÅ‚kÄ™"
 								{
 									Program.State.Set(ServicesState.PRCS, _logger, request, processor);
 									await processor.PrepareInputAsync(data ?? String.Empty, stopToken);
@@ -78,39 +78,39 @@ namespace KSeF.Services
 								//_logger?.LogDebug("Sending (processed) result to the caller:\n\n\t{result}\n", result?.Replace("\n", "\n\t"));
 								_logger?.LogReturnedData(request, result);
 							}
-							//Jakieœ dane musimy zwróciæ ZAWSZE, aby Klient móg³ dzia³aæ w trybie synchronicznym:
-							Program.State.Set(ServicesState.READ, _logger, request); //Bardzo wa¿ne, aby zmiana stanu by³a PRZED lini¹ zapisu:
+							//JakieÅ› dane musimy zwrÃ³ciÄ‡ ZAWSZE, aby Klient mÃ³gÅ‚ dziaÅ‚aÄ‡ w trybie synchronicznym:
+							Program.State.Set(ServicesState.READ, _logger, request); //Bardzo waÅ¼ne, aby zmiana stanu byÅ‚a PRZED liniÄ… zapisu:
 							
-							await pipeOut.WriteLineAsync(result.AsSingleLine()); //Da³em sobie tu spokój ze stopToken, bo nie ma z nim wariantu z argumentem string
+							await pipeOut.WriteLineAsync(result.AsSingleLine()); //DaÅ‚em sobie tu spokÃ³j ze stopToken, bo nie ma z nim wariantu z argumentem string
 
 							_logger?.LogInformation("Request '{request}' completed.\n", request);
 						}
 						catch (Exception ex)
 						{
-							_logger?.LogError(ex, "Error while processing '{request}' request", request); //Odnotuj b³¹d...
+							_logger?.LogError(ex, "Error while processing '{request}' request", request); //Odnotuj bÅ‚Ä…d...
 																										  
-							if (dataToRead) //Czy przypadkiem Klient nie "wisi" jeszcze na czymœ, co wys³a³ do wczytania? 
-							{ //Jezeli tak, to wczytaj tê liniê (zapewne z danymi) - aby móg³ przejœæ do odczytu tego, co mu wpiszesz poni¿ej
+							if (dataToRead) //Czy przypadkiem Klient nie "wisi" jeszcze na czymÅ›, co wysÅ‚aÅ‚ do wczytania? 
+							{ //Jezeli tak, to wczytaj tÄ™ liniÄ™ (zapewne z danymi) - aby mÃ³gÅ‚ przejÅ›Ä‡ do odczytu tego, co mu wpiszesz poniÅ¼ej
 								await pipeIn.ReadLineAsync(stopToken); dataToRead = false;
 							}
 
-							//Wyœlij ten wyj¹tek do Klienta:
+							//WyÅ›lij ten wyjÄ…tek do Klienta:
 							var status = Program.State.AsString();
 							Program.State.Set(ServicesState.READ, _logger, request);
 							await pipeOut.WriteLineAsync(ex.ToJson(status).AsSingleLine());
 
-							//Podsumuj sprawê w logu:
+							//Podsumuj sprawÄ™ w logu:
 							_logger?.LogInformation("Canceled processing request '{request}'\n", request);
 
-							//..i zacznij kolejny obrót tej pêtli!
+							//..i zacznij kolejny obrÃ³t tej pÄ™tli!
 						}		
 				}
 				else
 					canContinue = false;
 			}
 
-			//A tu jesteœ tylko wtedy, gdy sam zamkn¹³eœ pêtlê while.
-			Program.State.Set(ServicesState.EXIT, _logger); //dla porz¹dku, aby przypadkiem Indicator nam czegoœ nie wpisa³...
+			//A tu jesteÅ› tylko wtedy, gdy sam zamknÄ…Å‚eÅ› pÄ™tlÄ™ while.
+			Program.State.Set(ServicesState.EXIT, _logger); //dla porzÄ…dku, aby przypadkiem Indicator nam czegoÅ› nie wpisaÅ‚...
 
 			Program.DisposeNamedPipeReader (ref pipeIn, _logger);
 			Program.DisposeNamedPipeWriter (ref pipeOut, _logger);

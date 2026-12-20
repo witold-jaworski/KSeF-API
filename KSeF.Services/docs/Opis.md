@@ -135,6 +135,8 @@ Ze względów praktycznych odradzam wpisywanie wartości *TargetUrl* w pliku kon
 **--CertsFolder**:<a name="ref-certs-folder"></a>
 
 Parametr opcjonalny. Ścieżka do katalogu z kluczami publicznymi pobranymi z serwera. Może być względna (względem położenia pliku *Ksef.Services.exe*). Domyślnie: "..\certs". Musi istnieć.
+> [!IMPORTANT]
+> Używaj **oddzielnego folderu dla każdego środowiska KSeF** (TEST, DEMO, PROD), np. "..\certs\DEMO". Program zapisuje pobrane klucze publiczne zawsze w pliku o tej samej nazwie (*PublicCertificates.json*) i nie sprawdza, z którego serwera pochodzą. Jeżeli uruchomisz go z innym *--TargetUrl*, ale z tym samym *--CertsFolder*, to użyje kluczy poprzedniego środowiska. Dotyczy to także folderu domyślnego: gdy korzystasz z więcej niż jednego środowiska, zawsze podawaj *--CertsFolder* jawnie.
 
 **--LogsFolder**:<a name="ref-logs-folder"></a>
 
@@ -149,7 +151,7 @@ Nazwy dostępnych enkodowań są dostepne [tutaj](https://learn.microsoft.com/en
 
 Parametry opcjonalne. W związku z tym, że w  komunikacji poprzez potoki nie możemy polegać na standardowych metodach *EndOfStream* lub podobnych, cała wymieniana paczka danych musi technicznie stanowić 1 linię. W związku z tym nadawca (Klient lub serwer) musi zamienić każdy znak CR i LF w przesyłanym tekście na ustalone znaki zastępcze, a odbiorca musi tę zamianę odwrócić.
 W razie czego można te kody ustalić w pliku konfiguracyjnym *KSeF.Services.json*, w sekcji *"EOLReplacements":{ "CR" : , "LF": }* (por. przykład [poniżej](#ref-eol-example)).
-Domyślnie to dwa specjalne znaki ASCII: "CR": 2, "LF": 3.
+Domyślnie to dwa specjalne znaki ASCII: "CR": 3, "LF": 2.
 
 **--StatusFrequency**:
 

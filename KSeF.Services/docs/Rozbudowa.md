@@ -1,18 +1,18 @@
 # Implementacja nowych metod KSeF.Sevices
-Dodanie obs³ugi nowego ¿¹dania polega na dodaniu do kodu programu nowej klasy:
-1. Dodaj do folderu **\Api** (lub **\Api\Local**) nowy plik klasy, o takiej nazwie jak symbol nowego ¿¹dania.
-2. Dodaj do klasy atrybut **[HandlesRequest("<symbol ¿¹dania>")]**
-3. Klasa musi implementowaæ interfejs **IRequestHandler**. Ka¿da z metod tego interfejsu mo¿e byæ wywo³ywana w ci¹gu "¿ycia" obiektu tylko raz, i to w takiej kolejnoœci, w jakiej wystêpuj¹ w interfejsie.
+Dodanie obsÅ‚ugi nowego Å¼Ä…dania polega na dodaniu do kodu programu nowej klasy:
+1. Dodaj do folderu **\Api** (lub **\Api\Local**) nowy plik klasy, o takiej nazwie jak symbol nowego Å¼Ä…dania.
+2. Dodaj do klasy atrybut **[HandlesRequest("<symbol Å¼Ä…dania>")]**
+3. Klasa musi implementowaÄ‡ interfejs **IRequestHandler**. KaÅ¼da z metod tego interfejsu moÅ¼e byÄ‡ wywoÅ‚ywana w ciÄ…gu "Å¼ycia" obiektu tylko raz, i to w takiej kolejnoÅ›ci, w jakiej wystÄ™pujÄ… w interfejsie.
 
 > [!TIP]
-> Mo¿na stworzyæ klasy, które obs³uguj¹ kilka ró¿nych ¿¹dañ. Wtedy umieœæ nad nimi dodatkowe atrybuty *[HandlesRequest()]*, ka¿dy z symbolem dodatkowego ¿¹dania.
+> MoÅ¼na stworzyÄ‡ klasy, ktÃ³re obsÅ‚ugujÄ… kilka rÃ³Å¼nych Å¼Ä…daÅ„. Wtedy umieÅ›Ä‡ nad nimi dodatkowe atrybuty *[HandlesRequest()]*, kaÅ¼dy z symbolem dodatkowego Å¼Ä…dania.
 
-Klasê obs³ugi ¿¹dania mo¿na stworzyæ stworzyæ jako rozszerzenie abstrakcyjnej klasy **HandlerBase**. Ta klasa implementuje *IRequestHandler* i inicjalizuje wewnêtrzne pola obiektu dostêpne dla klasy potomnej:
-* **_request**: tekst ¿¹dania (przydatny, gdy klasa obs³uguje wiêcej ni¿ jedno).
-* **_ksefClient**: serwis *IKSeFClient*, do wywo³ania ¿¹dania. Jest = _null_, gdy pracujesz w trybie _"Local:"_ ("Loca:TEST", "Local:DEMO", itd - por. opis argumentów programu).
+KlasÄ™ obsÅ‚ugi Å¼Ä…dania moÅ¼na stworzyÄ‡ stworzyÄ‡ jako rozszerzenie abstrakcyjnej klasy **HandlerBase**. Ta klasa implementuje *IRequestHandler* i inicjalizuje wewnÄ™trzne pola obiektu dostÄ™pne dla klasy potomnej:
+* **_request**: tekst Å¼Ä…dania (przydatny, gdy klasa obsÅ‚uguje wiÄ™cej niÅ¼ jedno).
+* **_ksefClient**: serwis *IKSeFClient*, do wywoÅ‚ania Å¼Ä…dania. Jest = _null_, gdy pracujesz w trybie _"Local:"_ ("Loca:TEST", "Local:DEMO", itd - por. opis argumentÃ³w programu).
 
-Klasa _HandlerBase_ to jednoczeœnie "biblioteka" wielu u¿ytecznych metod, które obs³uguj¹ ró¿ne drobiazgi powtarzajace siê w implementacji ka¿dego handlera. \
-W szczególnoœci udostêpnia w³aœciwoœci:
-* **Scope**: serwis *IServiceProvider* zwi¹zany z aktywnym zakresem (*scope*) obs³ugi ¿¹dania *_request*. Jego metod¹ **GetRequiredService\<T\>()** mo¿esz pobieraæ potrzebne us³ugi (np. *ICryptographyService*).
-* **Logger**: serwis *ILogger*. U¿ywaj go, by odnotowaæ coœ w logu programu.
+Klasa _HandlerBase_ to jednoczeÅ›nie "biblioteka" wielu uÅ¼ytecznych metod, ktÃ³re obsÅ‚ugujÄ… rÃ³Å¼ne drobiazgi powtarzajace siÄ™ w implementacji kaÅ¼dego handlera. \
+W szczegÃ³lnoÅ›ci udostÄ™pnia wÅ‚aÅ›ciwoÅ›ci:
+* **Scope**: serwis *IServiceProvider* zwiÄ…zany z aktywnym zakresem (*scope*) obsÅ‚ugi Å¼Ä…dania *_request*. Jego metodÄ… **GetRequiredService\<T\>()** moÅ¼esz pobieraÄ‡ potrzebne usÅ‚ugi (np. *ICryptographyService*).
+* **Logger**: serwis *ILogger*. UÅ¼ywaj go, by odnotowaÄ‡ coÅ› w logu programu.
  
