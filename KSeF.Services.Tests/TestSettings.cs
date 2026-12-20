@@ -9,8 +9,9 @@ namespace KSeF.Services.Tests
 		public const string TARGET = "TEST";
 		public const string NIP = "9999999999"; //Kontekst, w którym działają testy
 
-		//Folder ze skompilowanym KSeF.Services.exe
-		public static string ServicesFolder { get; } = GetPath("ServicesFolder");
+		//Folder ze skompilowanym KSeF.Services.exe. Aby sprawdzić inną wersję programu, wpisz jej folder w zmienną środowiskową KSEF_SERVICES_FOLDER
+		public static string ServicesFolder { get; } = Path.TrimEndingDirectorySeparator(
+			Environment.GetEnvironmentVariable("KSEF_SERVICES_FOLDER") is { Length: > 0 } folder ? Path.GetFullPath(folder) : GetPath("ServicesFolder"));
 
 		//Folder z przykładowymi skryptami JScript
 		public static string ScriptsFolder { get; } = GetPath("ScriptsFolder");

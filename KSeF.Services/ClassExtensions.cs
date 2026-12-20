@@ -232,6 +232,7 @@ namespace KSeF.Services
 
 		// Parser danych z formatu JSON, ale z apostrofami jako ogranicznikami stringów 
 		// ('' wewnątrz stringu = pojedynczy apostrof, jak w VBA).
+		// Sekwencje z \ oznaczają to samo co w JSON (np. \n, \/, \u0142), a \' to cudzysłów (bo apostrof zastępuje cudzysłów).
 		// Wynik: List<object?> dla list, ExpandoObject dla obiektów (słowników),
 		// wartości proste jako string / int / long / double / bool / null.
 		//dane wejściowe opisujące listę lub obiekt
@@ -327,7 +328,16 @@ namespace KSeF.Services
 						{ inString = false; sb.Append('"'); } // koniec stringu
 						break;
 					case '"': sb.Append("\\\""); break;       // cudzysłów w tekście (z VBA jako zwykły znak)
-					case '\\': sb.Append("\\\\"); break;       // VBA nie używa '\' jako escape, np. ścieżki C:\temp
+					case '\\':
+						int length = EscapeLength(input, i);
+						if (length == 0) sb.Append("\\\\");         // zwykły znak '\' 
+						else
+						{
+							if (input[i + 1] == '\'') sb.Append("\\\""); // \' -> \"
+							else sb.Append(input, i, length);
+							i += length - 1;
+						}
+						break;
 					case '\n': sb.Append("\\n"); break;
 					case '\r': sb.Append("\\r"); break;
 					case '\t': sb.Append("\\t"); break;
@@ -341,6 +351,21 @@ namespace KSeF.Services
 			if (inString)
 				throw new JsonException("Unterminated string in received data");
 			return sb.ToString();
+		}
+
+		//Pomocnicza: zwraca długość sekwencji JSON (\n, \/, \u0142...), albo 0, gdy to nie jest taka sekwencja (np. ścieżka D:\Dane)
+		//Argumenty:
+		//	input:	przeglądany tekst
+		//	start:	pozycja znaku '\'
+		private static int EscapeLength(string input, int start)
+		{
+			const int UNICODE_LENGTH = 6; //\uXXXX
+			if (start + 1 >= input.Length) return 0;
+			char c = input[start + 1];
+			if (c == 'u')
+				return start + UNICODE_LENGTH <= input.Length
+					&& input.AsSpan(start + 2, UNICODE_LENGTH - 2).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0 ? UNICODE_LENGTH : 0;
+			return "'\"\\/bfnrt".Contains(c) ? 2 : 0;
 		}
 
 		//------------------ koniec implementacji konwersji JSON na obiekty 

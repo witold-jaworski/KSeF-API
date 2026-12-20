@@ -16,6 +16,33 @@ Każdy z tych plików można usunąć: zostanie odtworzony przy następnym uruch
 ## Przykładowe skrypty JScript
 *JScriptTests.cs* uruchamia skrypty z folderu [client/JScript](../KSeF.Services/client/JScript/README.md) programem *cscript.exe* i sprawdza, czy zakończyły się sukcesem (kodem 0). Dzięki temu przykłady dla użytkowników są zawsze zgodne z programem.
 
+## Testy wzorowane na programie Connector
+Klasy z folderu *Connector* uruchamiają KSeF.Services i rozmawiają z nim dokładnie tak, jak Connector (VBA): z tymi samymi parametrami programu, żądaniami w UTF-16, odpowiedziami w windows-1250, i z tą samą kolejnością żądań. (Pozostałe testy używają w potokach UTF-8).
+
+| Plik | Co sprawdza |
+|---|---|
+| *StartTests.cs* | uzyskanie tokena: certyfikatem, z zapisanego stanu, przez odświeżenie |
+| *ReceiveTests.cs* | pobieranie faktur paczkami i "jedna po drugiej" |
+| *SendTests.cs* | sesja interaktywna i wsadowa, faktury offline, korekta techniczna, duplikat, UPO, identyfikatory zbiorcze płatności |
+| *OfflineTests.cs* | linki dla kodów QR w trybie `Local:TEST` |
+| *EncryptionTests.cs* | szyfrowanie oraz odczyt danych zaszyfrowanych inną wersją programu |
+| *ErrorTests.cs* | błędy, które wystąpiły w dziennikach Connectora |
+
+>[!NOTE]
+>*SendTests.cs* przy każdym uruchomieniu wysyła do KSeF TEST kilka nowych, fikcyjnych faktur. Ich wzorem są faktury zakupu pobrane z KSeF TEST, w których test zamienia miejscami sprzedawcę i nabywcę.
+
+Dane robocze tych testów są w folderze *data\connector*. Pliki z podfolderu *source* to wzory faktur, a *Wyniki testów* zawiera pliki z ostatniego uruchomienia.
+
+### Porównanie wersji programu
+Te same testy można wykonać na innej, np. opublikowanej wersji programu. Wpisz jej folder w zmienną środowiskową:
+```powershell
+$env:KSEF_SERVICES_FOLDER = "C:\Programy\KSeF.Services"
+dotnet test KSeF.Services.Tests --filter "FullyQualifiedName~Tests.Connector"
+$env:KSEF_SERVICES_FOLDER = $null
+```
+* Podfolder *responses* zawiera dla każdej wersji plik z budową odpowiedzi: nazwami pól, typami i formatami dat (bez danych). Porównaj dwa takie pliki, aby znaleźć różnice, których nie wykryły testy. Porównuj pliki z pełnych przebiegów: każde uruchomienie zastępuje plik swojej wersji.
+* Plik *encrypted.json* tworzy pierwsza sprawdzana wersja, a kolejne muszą go odczytać. Odczyta go tylko to samo konto Windows na tym samym komputerze.
+
 ## Test w różnych sesjach i na różnych kontach Windows
 Skrypt *Session0\Test-Sessions.ps1* sprawdza, czy KSeF.Services działa także poza zwykłą sesją użytkownika, np. w zadaniach Harmonogramu z opcją "Run whether user is logged on or not" (sesja 0) lub na koncie SYSTEM. Wykonuje wyłącznie polecenia lokalne, bez połączenia z KSeF. Nie jest częścią `dotnet test`: trzeba go uruchomić samodzielnie. Najpierw skompiluj całe rozwiązanie:
 ```powershell
