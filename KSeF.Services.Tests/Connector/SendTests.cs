@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Diagnostics;
+using System.Text.Json.Nodes;
 
 namespace KSeF.Services.Tests.Connector
 {
@@ -74,6 +75,7 @@ namespace KSeF.Services.Tests.Connector
 	public class SendTests(SentInvoices sent) : IClassFixture<SentInvoices>
 	{
 		private const int ACCEPTED = 200, DUPLICATE = 440;
+		private static readonly TimeSpan STORAGE_TIMEOUT = TimeSpan.FromMinutes(2);
 
 		//Przyjęte i odrzucone faktury, UPO sesji, linki dla kodów QR
 		[Fact]
@@ -189,6 +191,7 @@ namespace KSeF.Services.Tests.Connector
 		public void CreateCollectiveIdentifier(string description)
 		{
 			int[] indexes = [SentInvoices.FIRST, SentInvoices.SECOND];
+			foreach (var i in indexes) WaitForStorage(sent.Invoices[i]);
 			var identifier = sent.Session.Rest("collective-identifiers", new JsonObject()
 			{
 				["invoices"] = new JsonArray([.. indexes.Select(i => new JsonObject()
@@ -210,6 +213,21 @@ namespace KSeF.Services.Tests.Connector
 				Assert.Equal(identifier, invoice["collectiveIdentifierNumber"]!.GetValue<string>());
 				Assert.Equal(1.25m + i, invoice["payment"]!["amount"]!.GetValue<decimal>());
 				Assert.Equal(description, invoice["description"]!.GetValue<string>());
+			}
+		}
+
+		//Czeka na trwałe zapisanie faktury w KSeF. Dopiero wtedy można ją dodać do IZ (wcześniej: błąd 71001, "faktura nie istnieje")
+		private void WaitForStorage(JsonNode invoice)
+		{
+			var watch = Stopwatch.StartNew();
+			while (sent.Session.Invoke("GetSessionInvoice", new()
+			{
+				["referenceNumber"] = sent.ReferenceNumber,
+				["invoiceReferenceNumber"] = invoice["referenceNumber"]!.GetValue<string>()
+			}, addToken: true)["permanentStorageDate"] == null)
+			{
+				Assert.True(watch.Elapsed < STORAGE_TIMEOUT, "The invoice has not been stored in KSeF");
+				Thread.Sleep(1000);
 			}
 		}
 
