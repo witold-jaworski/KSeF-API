@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uzyskanie nowego tokena dostępowego za pomocą refresh tokena -->
+<job id="auth-refresh-token">
+	<runtime>
+		<description>
+Uzyskuje nowy token dostępowy w środowisku TEST KSeF, bez ponownego użycia certyfikatu.
+Korzysta z refresh tokena zapisanego przez skrypt auth-certificate.wsf.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<example>Przykład: cscript auth-refresh-token.wsf /services:"C:\KSeF\bin"</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var exitCode = 0;
+var ksef = null;
+
+try {
+	// Krok 1: wczytanie refresh tokena.
+	var tokenFile = fso.BuildPath(dataFolder, "refreshToken.txt");
+	if (!fso.FileExists(tokenFile)) throw new Error("Brak refresh tokena. Najpierw uruchom skrypt auth-certificate.wsf");
+	var refreshToken = readFile(tokenFile);
+
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 2: uzyskanie nowego tokena dostępowego.
+	// Można to powtarzać wielokrotnie, aż do upływu ważności refresh tokena. 
+	// Potem KSeF zwróci błąd i trzeba ponownie uwierzytelnić się certyfikatem.
+	var accessToken = ksef.send("RefreshAccessToken", { refreshToken: refreshToken }).accessToken;
+	WScript.Echo("Nowy token dostępowy ważny do: " + accessToken.validUntil);
+
+	// Teraz accessToken.token można podawać w kolejnych żądaniach, jako argument "accessToken".
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>

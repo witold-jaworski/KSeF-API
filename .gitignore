@@ -367,3 +367,6 @@ CLAUDE.local.md
 
 # Dane robocze testów (klucz prywatny pieczęci testowej, tokeny, logi)
 /KSeF.Services.Tests/data/
+
+# Dane robocze przykładów JScript (klucz prywatny, tokeny, logi)
+/KSeF.Services/client/JScript/data/

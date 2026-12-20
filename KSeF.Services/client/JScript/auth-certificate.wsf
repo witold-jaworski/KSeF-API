@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uwierzytelnienie w KSeF za pomocą certyfikatu -->
+<job id="auth-certificate">
+	<runtime>
+		<description>
+Uwierzytelnia się w środowisku TEST KSeF za pomocą certyfikatu
+i zapisuje uzyskany refresh token w pliku refreshToken.txt.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="nip" helpstring="NIP firmy (domyślnie: 9999999999)" type="string" required="false"/>
+		<example>Przykład: cscript auth-certificate.wsf /services:"C:\KSeF\bin"</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var nip = argument("nip", "9999999999");
+var exitCode = 0;
+var ksef = null;
+
+try {
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 1: certyfikat.
+	// W środowisku TEST można użyć certyfikatu, który sami sobie wystawimy (pieczęci testowej).
+	// Tworzymy go tylko raz. W środowisku PROD w tym miejscu należy wczytać certyfikat uzyskany z KSeF.
+	var sealFile = fso.BuildPath(dataFolder, "seal.pem");
+	if (!fso.FileExists(sealFile)) {
+		ksef.send("#CreateTestSeal", {
+			formalName: "Przykładowa Spółka",
+			nip: nip,
+			saveTo: sealFile
+		});
+		WScript.Echo("Utworzono certyfikat: " + sealFile);
+	}
+
+	// Krok 2: pobranie jednorazowego identyfikatora ("challenge").
+	var challenge = ksef.send("GetAuthChallenge").challenge;
+	WScript.Echo("Identyfikator operacji: " + challenge);
+
+	// Krok 3: wysłanie wniosku o uwierzytelnienie.
+	// KSeF.Services sam tworzy dokument XML wniosku i podpisuje go podanym certyfikatem.
+	var operation = ksef.send("SubmitXadesAuthRequest", {
+		challenge: challenge,
+		nip: nip,
+		certificatePem: readFile(sealFile) // ten plik zawiera także klucz prywatny
+	});
+	var authToken = operation.authenticationToken.token; // tymczasowy token, tylko dla kroków 4 i 5
+
+	// Krok 4: oczekiwanie, aż KSeF zweryfikuje wniosek.
+	// Kody statusu: 100 - w toku, 200 - sukces, pozostałe - błąd.
+	var status;
+	for (var i = 0; i < 60; i++) {
+		status = ksef.send("GetAuthStatus", {
+			referenceNumber: operation.referenceNumber,
+			authToken: authToken
+		}).status;
+		if (status.code != 100) break;
+		WScript.Sleep(1000);
+	}
+	WScript.Echo("Status: " + status.code + " (" + status.description + ")");
+	if (status.code != 200) throw new Error("Uwierzytelnienie nie powiodło się");
+
+	// Krok 5: pobranie tokenów. Można to zrobić tylko raz! 
+	//	accessToken:	podajemy go w każdym kolejnym żądaniu. Jest ważny krótko.
+	//	refreshToken:	służy do uzyskiwania nowych accessToken (por. auth-refresh-token.wsf). Jest ważny kilka dni.
+	var tokens = ksef.send("GetAccessTokens", { authToken: authToken });
+	WScript.Echo("Token dostępowy ważny do: " + tokens.accessToken.validUntil);
+	WScript.Echo("Refresh token ważny do: " + tokens.refreshToken.validUntil);
+
+	// Krok 6: zapisanie refresh tokena na później.
+	// UWAGA: to dane poufne! W prawdziwym programie zaszyfruj je przed zapisaniem, np. żądaniem #EncodeData.
+	writeFile(fso.BuildPath(dataFolder, "refreshToken.txt"), tokens.refreshToken.token);
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>

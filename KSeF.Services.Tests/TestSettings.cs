@@ -12,6 +12,9 @@ namespace KSeF.Services.Tests
 		//Folder ze skompilowanym KSeF.Services.exe
 		public static string ServicesFolder { get; } = GetPath("ServicesFolder");
 
+		//Folder z przykładowymi skryptami JScript
+		public static string ScriptsFolder { get; } = GetPath("ScriptsFolder");
+
 		//Folder na pliki robocze testów. Zawiera klucz prywatny i tokeny, więc jest ignorowany przez Git!
 		public static string DataFolder { get; } = GetPath("DataFolder");
 		public static string CertsFolder { get; } = Path.Combine(DataFolder, "certs"); //klucze publiczne KSeF

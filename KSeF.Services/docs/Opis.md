@@ -3290,6 +3290,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
 * Zamknięcie potoku diagnostycznego *.sta* przez Klienta nie kończy już działania programu. Wyłącza tylko raportowanie jego stanu.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
+* Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem i odświeżanie tokena dostępowego.
 
 ## wersja 1.0.0.4
 2026-12-09

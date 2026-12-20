@@ -20,6 +20,8 @@ Publikuję tu wersję aplikacji, z której sam korzystam. Zestaw udostępnionych
 
 Dodawanie klasy obsługującej jakieś nowe żądanie jest proste, opisałem je [tutaj](KSeF.Services/docs/Rozbudowa.md).
 
+Gotowe przykłady Klienta w JScript (uwierzytelnienie krok po kroku) są w folderze [client/JScript](KSeF.Services/client/JScript/README.md).
+
 Szczegóły użycia Ksef.Services.exe / implementacji Klienta znajdziesz w [opisie programu](KSeF.Services/docs/Opis.md).\
 Początek [tej sekcji](https://github.com/witold-jaworski/KSeF-API/blob/master/KSeF.Services/docs/Opis.md#informacje-zwracane-przez-potok-diagnostyczny) wyjaśnia architekturę aplikacji. 
 

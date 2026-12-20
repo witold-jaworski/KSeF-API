@@ -26,6 +26,7 @@
   <!-- Ścieżki przekazywane do kodu testów (por. TestSettings.cs) -->
   <ItemGroup>
     <AssemblyMetadata Include="ServicesFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\bin\$(Configuration)\$(TargetFramework)" />
+    <AssemblyMetadata Include="ScriptsFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\client\JScript" />
     <AssemblyMetadata Include="DataFolder" Value="$(MSBuildProjectDirectory)\data" />
   </ItemGroup>
 

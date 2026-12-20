@@ -9,8 +9,12 @@ Testy zapisują je w folderze *KSeF.Services.Tests\data*, który jest ignorowany
 * *refreshToken.json*: refresh token z ostatniego uwierzytelnienia. 
 * *certs*: klucze publiczne KSeF.
 * *logs*: dzienniki KSeF.Services (przydatne, gdy test się nie powiedzie).
+* *jscript*: to samo dla testów przykładowych skryptów (por. niżej).
 
 Każdy z tych plików można usunąć: zostanie odtworzony przy następnym uruchomieniu testów.
+
+## Przykładowe skrypty JScript
+*JScriptTests.cs* uruchamia skrypty z folderu [client/JScript](../KSeF.Services/client/JScript/README.md) programem *cscript.exe* i sprawdza, czy zakończyły się sukcesem (kodem 0). Dzięki temu przykłady dla użytkowników są zawsze zgodne z programem.
 
 ## Dodawanie testów
 1. Utwórz klasę z atrybutem `[Collection(KsefCollection.NAME)]` i parametrem konstruktora `KsefSession session` (por. *AuthenticationTests.cs*).

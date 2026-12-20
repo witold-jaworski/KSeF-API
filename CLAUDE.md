@@ -14,13 +14,14 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 ## Struktura kodu
 - `KSeF.Services/Api/` – po jednej klasie na żądanie KSeF, dziedziczącej z `HandlerBase`, oznaczonej `[HandlesRequest("Nazwa")]`. Struktury `InputData`/`Results` serializowane do JSON w camelCase.
 - `KSeF.Services/Api/Local/` – żądania lokalne (bez wywołań KSeF): certyfikaty, podpis XAdES, kodowanie, QR.
+- `KSeF.Services/client/JScript/` – przykłady Klienta, które mają uczyć użytkowników: w `*.wsf` kompletny przebieg z komentarzami (nazwy i argumenty żądań), w `lib/*.js` tylko kod pomocniczy. Pliki `*.js`: UTF-8 bez BOM, polskie litery wyłącznie w komentarzach. Każdy przebieg ma test w `KSeF.Services.Tests/JScriptTests.cs`.
 - Dodawanie nowego żądania: `KSeF.Services/docs/Rozbudowa.md`.
 
 ## Budowanie i testowanie
 - Kompilacja: `dotnet build` w folderze `KSeF.Services`.
 - Wywołania KSeF wolno uruchamiać tylko przez projekt `KSeF.Services.Tests` (`dotnet test KSeF.Services.Tests`): wyłącznie środowisko TEST, kontekst NIP 9999999999. Opis: `KSeF.Services.Tests/README.md`.
 - Poza tymi testami Claude nie uruchamia wywołań KSeF. Testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
-- Folder `KSeF.Services.Tests/data` zawiera klucz prywatny i tokeny (ignorowany przez Git) – nie pokazuj ich zawartości.
+- Folder `KSeF.Services.Tests/data` (oraz `KSeF.Services/client/JScript/data`) zawiera klucz prywatny i tokeny (ignorowany przez Git) – nie pokazuj ich zawartości.
 
 ## Dokumentacja i konwencje
 - Komentarze w kodzie i dokumentacja – po polsku.

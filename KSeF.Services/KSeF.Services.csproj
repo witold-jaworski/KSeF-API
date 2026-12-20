@@ -11,6 +11,8 @@
     <AssemblyVersion>$(VersionPrefix)$(ProductVersion)</AssemblyVersion>
     <InformationalVersion>$(ProductVersion)</InformationalVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- W properties *.exe to "Product version". Dowolny tekst -->
+    <!-- Dane robocze przykładów JScript (m.in. *.json, które SDK dołącza domyślnie) nie należą do projektu -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);client\JScript\data\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
