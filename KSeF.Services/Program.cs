@@ -75,6 +75,12 @@ namespace KSeF.Services
 
 			var builder = Host.CreateApplicationBuilder(args); //W tym momencie builder.Configuration zawiera argumenty programu i ustawienia wczytane z appsettings.json
 
+			//Wczytujemy plik z konfiguracją (KSeF.Services.json, lub inny - wskazany w parametrze "Settings"). 
+			//Trzeba to zrobić tutaj, przed odczytaniem jakiegokolwiek parametru. *NIE WSTAWIAM DOMYŚLNEJ WARTOŚCI "Settings" DO KONFIGURACJI*
+			LoadConfigurationFile(builder, builder.Configuration["Settings"]??"../*"); //domyślnie (gdy nie ma "Settings"): szukaj pliku z konfiguracją w folderze nadrzędnym
+			//Późniejsze źródło nadpisuje wcześniejsze, więc argumenty programu dodajemy jeszcze raz, po pliku. (Linia poleceń ma pierwszeństwo)
+			builder.Configuration.AddCommandLine(args);
+
 			Environment.ExitCode = 1; //Na początku należy pesymistycznie założyć, że koniec nie będzie normalny...
 			builder.Logging.AddFileLogger();
 			
@@ -126,9 +132,6 @@ namespace KSeF.Services
 			//Poniżej uzupełniam brakujące ustawienia w konfiguracji tej aplikacji wartościami domyślnymi,
 			//by nie rozważać w daszych częściach programu, czy jakiś parametr istnieje, czy nie.
 
-			//Settings: ścieżka do pliku z konfiguracją (KSeF.Services.json). *NIE WSTAWIAM DOMYŚLNEJ WARTOŚCI DLA TEGO PARAMETRU DO _configuration*
-			LoadConfigurationFile(builder, _configuration["Settings"]??"../*"); //domyślnie (gdy nie ma "Settings"): szukaj pliku z konfiguracją w folderze nadrzędnym
-
 			//StatusFrequency: największa częstotliwość (Hz), z jaką w opcjonalnym potoku diagnostycznym "*.sta" 
 			//będzie raportowany stan serwisów hosta (np. kiedy można już odczytać dane). Odpowiada za to serwis Indicator.
 			if (_configuration["StatusFrequency"] == null) _configuration["StatusFrequency"] = "5"; //max. częstotliwość raportowania stanu serwisów w potoku "*.sta"
@@ -155,7 +158,7 @@ namespace KSeF.Services
 			if (_configuration["EOLReplacements:CR"] == null) _configuration["EOLReplacements:CR"] = "3"; //kod ASCII znaku zastępczego
 			if (_configuration["EOLReplacements:LF"] == null) _configuration["EOLReplacements:LF"] = "2"; //kod ASCII znaku zastępczego
 
-			_configuration["TargetUrl"] = targetUrl; //gdy NIE podasz tego parametru w linii poleceń - to będzie KSeF TEST.
+			_configuration["TargetUrl"] = targetUrl; //gdy NIE podasz tego parametru w linii poleceń (ani w pliku z konfiguracją) - to będzie KSeF TEST.
 
 			//Ten argument musi być podany:
 			if (_configuration["PipesPrefix"] == null)

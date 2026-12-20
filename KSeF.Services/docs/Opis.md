@@ -160,7 +160,7 @@ Parametr opcjonalny. Max. częstotliwość wpisywania stanu programu w potok *.s
 
 --**Settings**<a name="ref-settings"></a>
 
-Parametr opcjonalny. Ścieżka do pliku _*.json_ z konfiguracją programu. Może być określona względem pliku Ksef.Services.exe. Może się kończyć na "\\*", jeżeli nazwa pliku konfiguracji to domyślne _**Ksef.Services.json**_. Wartość domyślna: "..\\\*" oznacza, że program będzie szukać pliku *Ksef.Services.json* "na zewnątrz" (..\\) folderu programu. Jeżeli we wskazanym miejscu nie ma pliku z konfiguracją - program przechodzi nad tym "do porządku dziennego" i podstawia dla wszystkich parametrów nie podanych w linii poleceń wartości domyślne. Jeżeli plik istnieje - jest wczytywany jako ostatnie źródło informacji (po wszystkich domyślnych zmiennych środowiskowych, plikach *appsettings.json* itp.). Oznacza to, że jego ustawienia mogą nadpisać te wcześniejsze.
+Parametr opcjonalny. Ścieżka do pliku _*.json_ z konfiguracją programu. Może być określona względem pliku Ksef.Services.exe. Może się kończyć na "\\*", jeżeli nazwa pliku konfiguracji to domyślne _**Ksef.Services.json**_. Wartość domyślna: "..\\\*" oznacza, że program będzie szukać pliku *Ksef.Services.json* "na zewnątrz" (..\\) folderu programu. Jeżeli we wskazanym miejscu nie ma pliku z konfiguracją - program przechodzi nad tym "do porządku dziennego" i podstawia dla wszystkich parametrów nie podanych w linii poleceń wartości domyślne. Jeżeli plik istnieje - jego ustawienia nadpisują wcześniejsze źródła informacji (zmienne środowiskowe, pliki *appsettings.json* itp.). Pierwszeństwo przed nim mają tylko argumenty podane w linii poleceń.
 
 >Przykładowa linia poleceń:<a name="przykadowa-linia-polecen"></a>
 ```
@@ -180,7 +180,7 @@ Ksef.Services.exe --PipesPrefix "7781455" --TargetUrl "https://jsonplaceholder.t
 <a name="plik-z-konfiguracja-programu"></a>
 ## Plik z konfiguracją programu
 
-Plik z konfiguracją programu domyślnie nosi nazwę *KSeF.Services.json* (por. opis argumentu *--Settings*, [powyżej](#ref-settings)). Można w nim na stałe wpisać każdy z argumentów programu:<a name="ref-eol-example"></a>
+Plik z konfiguracją programu domyślnie nosi nazwę *KSeF.Services.json* (por. opis argumentu *--Settings*, [powyżej](#ref-settings)). Można w nim na stałe wpisać każdy z argumentów programu (oprócz *--Settings*). Argument podany także w linii poleceń ma pierwszeństwo przed wartością z pliku:<a name="ref-eol-example"></a>
 ```json
 {
   "LogsFolder":"..\\logs",
@@ -3305,6 +3305,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 >* Nieważne (np. wygasłe) certyfikaty z plików PFX są teraz odrzucane, tak jak certyfikaty PEM.
 >* Względna ścieżka do pliku PFX jest rozwijana od folderu programu, a nie od katalogu bieżącego.
 >* Zamknięcie potoku *.sta* nie kończy już działania programu. Aby go zakończyć, wyślij polecenie [END](#end) (lub zamknij potok *.in*).
+>* Argumenty z linii poleceń mają pierwszeństwo przed ustawieniami z pliku *KSeF.Services.json* (dotychczas było odwrotnie). Jeżeli w tym pliku jest wpisany parametr _TargetUrl_, to zacznie działać (dotychczas był ignorowany).
 >* Klient ma 60 sekund na otwarcie potoku *.in* po otwarciu *.out*. Potem program sam się zamyka.
 >* Zmieniła się treść komunikatów o błędach: w danych wejściowych (JSON) oraz o brakujących polach, plikach i folderach. Typy wyjątków (_internalType_) pozostały te same, poza brakiem pliku PFX (teraz: _System.IO.FileNotFoundException_). Dlatego rozpoznawaj błędy po typie, a nie po treści.
 
@@ -3317,6 +3318,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * [#CertificateToPem](#certificatetopem) odrzuca nieważne certyfikaty niezależnie od ich formatu (dotychczas przekształcał wygasłe certyfikaty z plików PFX). [#CreateTestSeal](#createtestseal), [#CreateTestSignature](#createtestsignature) i [CompleteKsefCertificate](#completeksefcertificate) potrafią zapisać certyfikat w pliku ".p12".
 * Poprawione komunikaty o nieistniejących plikach i folderach oraz o brakujących polach: zawierają teraz nazwę pola, którego dotyczą.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
+* Poprawiona kolejność wczytywania [ustawień programu](#plik-z-konfiguracja-programu): linia poleceń, potem plik *KSeF.Services.json*, zmienne środowiskowe, pliki *appsettings.json* i wartości domyślne.
 * [#EncodeData](#encodedata), [#DecodeData](#decodedata): hasło (_pwd_) może teraz zawierać polskie znaki w dowolnym miejscu (dotychczas powodowały błąd, gdy były wśród ostatnich 16 znaków). Dane zaszyfrowane wcześniej można nadal odczytać.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego i pobieranie listy faktur.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
