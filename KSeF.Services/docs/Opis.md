@@ -69,7 +69,7 @@ wersja 1.0.0
     - [/posts](#posts)
     - [(pozostałe)](#pozostałe-1)
 - [Lista zmian w programie](#lista-zmian-w-programie)
-  - [wersja 1.0.0.5](#wersja-1005)
+  - [wersja 1.0.1.0](#wersja-1010)
   - [wersja 1.0.0.4](#wersja-1004)
   - [wersja 1.0.0.3](#wersja-1003)
   - [wersja 1.0.0.2](#wersja-1002)
@@ -620,7 +620,7 @@ ARGUMENTY:
 * _pwd_ \
 tekst hasła, jeżeli ma być użyte szyfrowanie AES.
 * _mix_ \
-dodatkowy kod zabezpieczający dla szyforwania DAPI. Ciąg bajtów, enkodowany w Base64. Jeżeli go nie podasz, procedura wygeneruje tę wartość w sposób losowy. _mix_ jest zwracany w strukturze rezultatu, niezależnie od tego, czy został wygenerowany, czy też podany jawnie.
+dodatkowy kod zabezpieczający dla szyfrowania DAPI. Ciąg bajtów, enkodowany w Base64. Jeżeli go nie podasz, procedura wygeneruje tę wartość w sposób losowy. _mix_ jest zwracany w strukturze rezultatu, niezależnie od tego, czy został wygenerowany, czy też podany jawnie.
 * _noMix_ \
 ustaw na *true*, gdy nie chcesz rezultatu z dodatkowym kodem zabezpieczającym (*mix*), np:
 ```json
@@ -3298,8 +3298,16 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 <!-- W Visual Studio wersję zmieniasz we właściwościach projektu Ksef.Services, u samego dołu sekcji Package/General (szybciej skoczyć do /License i przewinąć ekran w górę) -->
 
 # Lista zmian w programie 
-## wersja 1.0.0.5
+## wersja 1.0.1.0
 2026-12-20
+>[!IMPORTANT]
+>Zmiany, które mogą wymagać poprawek w Kliencie:
+>* Nieważne (np. wygasłe) certyfikaty z plików PFX są teraz odrzucane, tak jak certyfikaty PEM.
+>* Względna ścieżka do pliku PFX jest rozwijana od folderu programu, a nie od katalogu bieżącego.
+>* Zamknięcie potoku *.sta* nie kończy już działania programu. Aby go zakończyć, wyślij polecenie [END](#end) (lub zamknij potok *.in*).
+>* Klient ma 60 sekund na otwarcie potoku *.in* po otwarciu *.out*. Potem program sam się zamyka.
+>* Zmieniła się treść komunikatów o błędach: w danych wejściowych (JSON) oraz o brakujących polach, plikach i folderach. Typy wyjątków (_internalType_) pozostały te same, poza brakiem pliku PFX (teraz: _System.IO.FileNotFoundException_). Dlatego rozpoznawaj błędy po typie, a nie po treści.
+
 * Dzienniki programu: hasła i klucze (pola _password_, _pwd_, _privateKeyPem_, _base64Key_, _cipherKey_) są teraz ukrywane w całości, a token _authToken_ - maskowany tak jak pozostałe tokeny. Maskowanie działa także dla niepoprawnych tekstów JSON oraz dla odpowiedzi serwera w formacie _application/problem+json_.
 * Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu. Komunikat o niepoprawnej wartości wskazuje pole, np. "invalid value of the 'filters.subjectType' field".
 * Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
