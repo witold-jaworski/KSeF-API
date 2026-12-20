@@ -1,5 +1,7 @@
 ﻿using System.Text;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using KSeF.Services.Api;
 using KSeF.Services.Test;
 using KSeF.Client.DI;
@@ -255,6 +257,22 @@ namespace KSeF.Services
 			return Path.GetFullPath(path);
 		}
 
+		//Zwraca uprawnienia do potoków programu: pełny dostęp mają właściciel, administratorzy i SYSTEM, a inne konta - żadnego.
+		//(Domyślne uprawnienia Windows różnią się tym, że każdy może czytać z potoku - a w *.out są m.in. tokeny dostępowe).
+		//Właściciel to konto użytkownika, albo grupa administratorów, gdy program działa z jej uprawnieniami. Dlatego Klient bez
+		//uprawnień administratora nie może wtedy sterować programem, który je ma. Nie dodawaj tu wprost konta użytkownika, bo to umożliwisz!
+		private static PipeSecurity PipeAccess()
+		{
+			using var identity = WindowsIdentity.GetCurrent();
+			var result = new PipeSecurity();
+			Allow(identity.Owner ?? throw new InvalidOperationException("Cannot determine the owner of the current process."));
+			Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+			Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null));
+			return result;
+
+			void Allow(SecurityIdentifier account) => result.AddAccessRule(new PipeAccessRule(account, PipeAccessRights.FullControl, AccessControlType.Allow));
+		}
+
 		//Zwraca zainicjowany potok o nazwie składającej się z argumentu PipesPrefix i podanej końcówki
 		//Argumenty:
 		//	suffix:			końcówka nazwy potoku (".in", ".out", ".sta", ...).
@@ -268,7 +286,8 @@ namespace KSeF.Services
 		{
 			Object result; //Na wszelki wypadek
 			string name = Config["PipesPrefix"] + suffix;
-			var pipe = new NamedPipeServerStream(name, forInput ? PipeDirection.In : PipeDirection.Out);
+			var pipe = NamedPipeServerStreamAcl.Create(name, forInput ? PipeDirection.In : PipeDirection.Out, 
+														1, PipeTransmissionMode.Byte, PipeOptions.None, 0, 0, PipeAccess()); //1: tylko jeden Klient
 			
 			logger?.LogDebug("Waiting for connection on {dir} pipe named '{Pipe}'...", forInput ? "input" : "output", name);
 

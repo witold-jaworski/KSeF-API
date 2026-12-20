@@ -103,6 +103,8 @@ Serwer udostępnia 3 potoki, których nazwy ustala Klient uruchamiając aplikacj
 
 Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instancją serwera może się połączyć tylko jeden Klient). 
 
+Potoki może otworzyć tylko program działający na tym samym koncie Windows, co serwer (oraz na koncie administratora lub SYSTEM). Jeżeli serwer działa z uprawnieniami administratora, to Klient także musi je mieć. Te warunki są zawsze spełnione, gdy Klient sam uruchamia serwer w zwykły sposób, także w zadaniu Harmonogramu działającym bez zalogowanego użytkownika.
+
  Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może dochodzić do 3 sekund. (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku aplikacji .NET 9 oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB.
  
  Sugerowany scenariusz to uruchamianie i kończenie *Ksef.Services* wraz programem Klienta.
@@ -3306,6 +3308,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 >* Względna ścieżka do pliku PFX jest rozwijana od folderu programu, a nie od katalogu bieżącego.
 >* Zamknięcie potoku *.sta* nie kończy już działania programu. Aby go zakończyć, wyślij polecenie [END](#end) (lub zamknij potok *.in*).
 >* Argumenty z linii poleceń mają pierwszeństwo przed ustawieniami z pliku *KSeF.Services.json* (dotychczas było odwrotnie). Jeżeli w tym pliku jest wpisany parametr _TargetUrl_, to zacznie działać (dotychczas był ignorowany).
+>* Potoki może otworzyć tylko konto, na którym działa program, administrator lub SYSTEM (dotychczas inne konta mogły czytać z potoków *.out* i *.sta*).
 >* Klient ma 60 sekund na otwarcie potoku *.in* po otwarciu *.out*. Potem program sam się zamyka.
 >* Zmieniła się treść komunikatów o błędach: w danych wejściowych (JSON) oraz o brakujących polach, plikach i folderach. Typy wyjątków (_internalType_) pozostały te same, poza brakiem pliku PFX (teraz: _System.IO.FileNotFoundException_). Dlatego rozpoznawaj błędy po typie, a nie po treści.
 
@@ -3320,6 +3323,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
 * Poprawiona kolejność wczytywania [ustawień programu](#plik-z-konfiguracja-programu): linia poleceń, potem plik *KSeF.Services.json*, zmienne środowiskowe, pliki *appsettings.json* i wartości domyślne.
 * [#EncodeData](#encodedata), [#DecodeData](#decodedata): hasło (_pwd_) może teraz zawierać polskie znaki w dowolnym miejscu (dotychczas powodowały błąd, gdy były wśród ostatnich 16 znaków). Dane zaszyfrowane wcześniej można nadal odczytać.
+* Ograniczony dostęp do potoków: inne konta Windows nie mogą już odczytać odpowiedzi programu (zawierają m.in. tokeny) ani jego stanu.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego i pobieranie listy faktur.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
 

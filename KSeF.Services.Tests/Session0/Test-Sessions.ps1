@@ -175,7 +175,7 @@ function Test-Access([string]$Title, [hashtable]$Server, [hashtable]$Client, [st
 		$color = if ($row.Status -eq 'ZLE') { 'Red' } else { 'Gray' }
 		Write-Report ('  {0,-5} {1,-45} {2}' -f $row.Status, $row.Name, $row.Details) $color
 	}
-	Write-Report "        (po ograniczeniu dostępu do potoków: $Expected)"
+	Write-Report "        (oczekiwany wynik: $Expected)"
 }
 
 $script:failed = 0
@@ -207,8 +207,8 @@ try {
 		Test-Account 'Konto SYSTEM' (New-Account $SYSTEM 'ServiceAccount' 'Highest')
 
 		Test-Access 'Serwer: użytkownik, klient: LOCAL SERVICE (obce konto)' $user (New-Account $LOCAL_SERVICE 'ServiceAccount') 'ODMOWA'
-		Test-Access 'Serwer: sesja 0, klient: zwykła sesja tego samego użytkownika' $background $user 'DOSTĘP do obu potoków'
-		Test-Access 'Serwer: administrator, klient: zwykłe uprawnienia (to samo konto)' $admin $user 'do ustalenia'
+		Test-Access 'Serwer: sesja 0, klient: zwykła sesja tego samego użytkownika' $background $user 'ODMOWA, bo zadanie w sesji 0 ma uprawnienia administratora'
+		Test-Access 'Serwer: administrator, klient: zwykłe uprawnienia (to samo konto)' $admin $user 'ODMOWA'
 		Test-Access 'Serwer: zwykłe uprawnienia, klient: administrator (to samo konto)' $user $admin 'DOSTĘP do obu potoków'
 	}
 	Write-Report "`r`nBłędów: $script:failed" $(if ($script:failed) { 'Red' } else { 'Green' })
