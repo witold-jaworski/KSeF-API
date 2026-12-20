@@ -28,4 +28,11 @@
   <ItemGroup>
     <Using Include="System.Diagnostics" />
   </ItemGroup>
+
+  <!-- Pomija przy publikacji symbole debugowania biblioteki SkiaSharp (ok. 90 MB), dołączane przez jej pakiet NuGet -->
+  <Target Name="SkipSkiaSharpSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>
