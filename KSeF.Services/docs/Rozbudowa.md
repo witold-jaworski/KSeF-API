@@ -11,7 +11,7 @@ Klasę obsługi żądania można stworzyć stworzyć jako rozszerzenie abstrakcy
 * **_request**: tekst żądania (przydatny, gdy klasa obsługuje więcej niż jedno).
 * **_ksefClient**: serwis *IKSeFClient*, do wywołania żądania. Jest = _null_, gdy pracujesz w trybie _"Local:"_ ("Loca:TEST", "Local:DEMO", itd - por. opis argumentów programu).
 
-Klasa _HandlerBase_ to jednocześnie "biblioteka" wielu użytecznych metod, które obsługują różne drobiazgi powtarzajace się w implementacji każdego handlera. \
+Klasa _HandlerBase_ to jednocześnie "biblioteka" wielu użytecznych metod, które obsługują różne drobiazgi powtarzające się w implementacji każdego handlera. \
 W szczególności udostępnia właściwości:
 * **Scope**: serwis *IServiceProvider* związany z aktywnym zakresem (*scope*) obsługi żądania *_request*. Jego metodą **GetRequiredService\<T\>()** możesz pobierać potrzebne usługi (np. *ICryptographyService*).
 * **Logger**: serwis *ILogger*. Używaj go, by odnotować coś w logu programu.

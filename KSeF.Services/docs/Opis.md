@@ -101,7 +101,7 @@ Serwer udostępnia 3 potoki, których nazwy ustala Klient uruchamiając aplikacj
 * **.sta**: potok diagnostyczny - można z niego odczytać linię z informacją o aktualnym stanie serwera.
 	(Czy i co teraz robi - chodzi o program **KsefServices.exe**, a nie serwer API KSeF po drugiej stronie sieci). Klient może go w ogóle nie otwierać, jeżeli nie potrzebuje takich informacji.
 
-Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instancją serwera może się połączć tylko jeden Klient). 
+Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instancją serwera może się połączyć tylko jeden Klient). 
 
  Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może dochodzić do 3 sekund. (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku aplikacji .NET 9 oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB.
  
@@ -119,11 +119,11 @@ Wyjątkiem jest potok diagnostyczny **.sta**. Nawet jeżeli Klient się do niego
 <a name="argumenty-linii-polecen-programu"></a>
 ## Argumenty linii poleceń programu
 
-Nazwy argumentów programu wpisywane w linii poleceń można poprzedzać "--", albo "/", albo pisać *Nazwa=wartosc** lub *Nazwa="wartość ze spacjami"*. Wpisane w linię poleceń nadpisują ewentualne wartości domyślne lub pola o tych samych nazwach wpisane w plik *KSeF.Services.json*[^2].
+Nazwy argumentów programu wpisywane w linii poleceń można poprzedzać "--", albo "/", albo pisać *Nazwa=wartość** lub *Nazwa="wartość ze spacjami"*. Wpisane w linię poleceń nadpisują ewentualne wartości domyślne lub pola o tych samych nazwach wpisane w plik *KSeF.Services.json*[^2].
 
 **--PipesPrefix**:<a name="ref-pipes-prefix"></a>
 
-Jedyny wymagany parameter programu: prefiks nazw potoków **.in*, **.out*, **.sta*. Powinien być unikalny dla aktualnej sesji Windows. (Dokładniej: w jednej sesji Windows nie powinny istnieć jednocześnie dwa potoki o takich samych nazwach). Dla uzyskania takiej unikalności wystarczy np. użyć w tym celu liczby milisekund od początku aktualnego dnia (same cyfry to też nazwa).
+Jedyny wymagany parametr programu: prefiks nazw potoków **.in*, **.out*, **.sta*. Powinien być unikalny dla aktualnej sesji Windows. (Dokładniej: w jednej sesji Windows nie powinny istnieć jednocześnie dwa potoki o takich samych nazwach). Dla uzyskania takiej unikalności wystarczy np. użyć w tym celu liczby milisekund od początku aktualnego dnia (same cyfry to też nazwa).
 
 **--TargetUrl**:<a name="ref-target-url"></a>
 
@@ -146,7 +146,7 @@ Parametr opcjonalny. Ścieżka do katalogu na dzienne pliki logów. Może być w
 --**OutputEncoding**:
 
 Parametr opcjonalny. Domyślnie: standardowe ustawienia .NET Core (*"utf-8"*), ale dla starszych aplikacji Klienta (np. skryptów JScript) można podać *"windows-1250"*. 
-Nazwy dostępnych enkodowań są dostepne [tutaj](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-text-encoding).
+Nazwy dostępnych enkodowań są dostępne [tutaj](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-text-encoding).
 
 --**EOLReplacements:<CR|LF>**<a name="ref-eol-replacements"></a>
 
@@ -198,7 +198,7 @@ W podkatalogu **.\Client** tego projektu umieściłem skoroszyt Excela z makrami
 
 Otwórz w tym Excelu IDE VBA (np. skrótem **[Alt]-[F11]**). Procedurę **Test** możesz uruchomić w panelu *Immediate* tego IDE, wpisując tam frazę "Test" i naciskając *[Enter]*. 
 
-Umieszczone w kodzie VBA komentarze szczegółowo wyjaśniają rozwiązania zastosowane do komunikacji z serwerem. Implementacja bezpośredniej obsługi potoków nazwanych znajduje sie w klasie *PipesClient*. 
+Umieszczone w kodzie VBA komentarze szczegółowo wyjaśniają rozwiązania zastosowane do komunikacji z serwerem. Implementacja bezpośredniej obsługi potoków nazwanych znajduje się w klasie *PipesClient*. 
 > [!NOTE]
 > W implementacji tego Klienta nie wykorzystuję standardowej obsługi plików przez Basic (choć mógłbym). Zamiast nich używam strumienie (obiekty COM *TextStream*) z komponentu *Windows.Scripting.Runtime*. To obiekt stanowiący cześć Windows Scripting Host -  wykorzystywanego przez VBS czy JScript. Chciałem w ten sposób podkreślić uniwersalność zastosowanego rozwiązania - tego obiektu COM ("Scripting.FileSystemObject") można użyć w wielu innych językach programowania. 
 
@@ -215,7 +215,7 @@ Sub Test()
     KSeFServices.Dispose
 End Sub
 ```
-Jak widać w parametrach wywołamia metody *Load*, przedstawiony powyżej kod łączy się ze specjalnym serwerem służacym do najprostszych testów działania komunikacji REST (patrz [tutaj](#polecenia-serwera-todo)). Wywołanie tej procedury VBA wyświetla w oknie *Immediate* IDE następujący wynik:
+Jak widać w parametrach wywołania metody *Load*, przedstawiony powyżej kod łączy się ze specjalnym serwerem służącym do najprostszych testów działania komunikacji REST (patrz [tutaj](#polecenia-serwera-todo)). Wywołanie tej procedury VBA wyświetla w oknie *Immediate* IDE następujący wynik:
 ```
 Test
 Upłynęło: 0,19s, wykonano wcześniej 4 nieudanych prób połączenia z '\\.\pipe\7781455.out'
@@ -247,7 +247,7 @@ Upłynęło:: 0,05s, wykonano wcześniej  1 nieudanych prób połączenia z '\\.
 
 Oczywiście, nic nie stoi na przeszkodzie, by pomiędzy *Load* i *Dispose* znajdowało się więcej wywołań funkcji *Send()*. W produktywnym rozwiązaniu metoda *Load* jest wołana gdzieś na początku programu, a *Dispose* - gdy kończy działanie.
 
-W powyższym przykładzie procedura *KsefServices.Load* otworzyła dwa potoki (*.out* i *.in*), czyli ten Klient komunikował się z serwerem synchronicznie (tzn. nie korzystał z potoku *.sta*). Wyświetlone u góry informacje nieudanych połączeniach są normalne. W implementacji klasy *PipesClient* zdecydowałem się rozpocząć próby otwarcia potoku natychmiast po wywołaniu pliku *.exe serwera. Zrobiłem to z całą swiadomością, że kilka pierwszych będzie nieudanych, bo aplikacja potrzebuje ułamek sekundy na załadowanie bibliotek ( *.dll) i inne czynności startowe. To nieeleganca, ale szybsza metoda od "kulturalnego" odczekania jakiegoś stałego interwału czasu (powiedzmy - sekundy).
+W powyższym przykładzie procedura *KsefServices.Load* otworzyła dwa potoki (*.out* i *.in*), czyli ten Klient komunikował się z serwerem synchronicznie (tzn. nie korzystał z potoku *.sta*). Wyświetlone u góry informacje nieudanych połączeniach są normalne. W implementacji klasy *PipesClient* zdecydowałem się rozpocząć próby otwarcia potoku natychmiast po wywołaniu pliku *.exe serwera. Zrobiłem to z całą świadomością, że kilka pierwszych będzie nieudanych, bo aplikacja potrzebuje ułamek sekundy na załadowanie bibliotek ( *.dll) i inne czynności startowe. To nieelegancka, ale szybsza metoda od "kulturalnego" odczekania jakiegoś stałego interwału czasu (powiedzmy - sekundy).
 
 Klient powinien otwierać potoki tak, jakby to były pliki tekstowe o różnych rozszerzeniach, umieszczone na specyficznej "ścieżce". Poniżej podaję je dla serwera wywołanego tak, jak w linii poleceń przedstawionej w przykładzie [powyżej](#przykadowa-linia-polecen):
   <!--  Uwaga redakcyjna: dla przegladarki MD znaki \ muszę (zazwyczaj) wpisywać podwójnie. W komantarzu podaję właściwą postać tych tekstów -->
@@ -257,7 +257,7 @@ Klient powinien otwierać potoki tak, jakby to były pliki tekstowe o różnych 
 > [!CAUTION]
 > Te potoki Klient musi <u>otwierać w takiej kolejności, jak powyżej</u>. Może pominąć otwarcie potoku **.sta**, jeżeli nie będzie z niego korzystać.
 
-Metoda Klienta *KsefServices.Send* wysyła żądanie do serwera, wpisując jego symbol jako nową linię (np. metodą *WritLine*) do potoku **.in**. Potem, jeżeli żądaniu towarzyszą parametry, wpisuje do tego potoku ich wartości jako drugą linię. (Zazwyczaj to jakiś słownik JSON).
+Metoda Klienta *KsefServices.Send* wysyła żądanie do serwera, wpisując jego symbol jako nową linię (np. metodą *WriteLine*) do potoku **.in**. Potem, jeżeli żądaniu towarzyszą parametry, wpisuje do tego potoku ich wartości jako drugą linię. (Zazwyczaj to jakiś słownik JSON).
 
 ```vbnet
 Public Function Send(ByVal request As String, Optional ByVal arguments = "") As String
@@ -285,7 +285,7 @@ End Function
 ```
 Pierwsze wywołanie *WriteLine* (z symbolem polecenia) nie zawiera nigdy znaku nowej linii, więc pozostawiłem je bez tej konwersji.
 
-W VBA nie ma mechanizmu związanego ze słowem kluczowym *await*, które występuje w nowoczesniejszych językach programowania. Powoduje to duże komplikacje w implemetacji. Poniżej przedstawiam wersję tej samej funkcji, z dodaną obsługą quazi-asynchronicznej komunikacji opartej o potok diagnostyczny. Wykorzystuję tu pomocniczą funkcję *Inquiry*, która odczytuje z potoku diagnostycznego *.sta* aktualny stan *KSef.Servcices.exe* (por. opis w [następnej sekcji](#informacje-zwracane-przez-potok-diagnostyczny)). Znając stan serwera, funkcja *Send* może odpowiednio zmodyfikować swoje działanie:<a name="ref-send-sync1"></a>
+W VBA nie ma mechanizmu związanego ze słowem kluczowym *await*, które występuje w nowocześniejszych językach programowania. Powoduje to duże komplikacje w implementacji. Poniżej przedstawiam wersję tej samej funkcji, z dodaną obsługą quasi-asynchronicznej komunikacji opartej o potok diagnostyczny. Wykorzystuję tu pomocniczą funkcję *Inquiry*, która odczytuje z potoku diagnostycznego *.sta* aktualny stan *KSef.Servcices.exe* (por. opis w [następnej sekcji](#informacje-zwracane-przez-potok-diagnostyczny)). Znając stan serwera, funkcja *Send* może odpowiednio zmodyfikować swoje działanie:<a name="ref-send-sync1"></a>
 
 ```vbnet
 Public Function Send(ByVal request As String, Optional ByVal arguments = "") As String
@@ -316,9 +316,9 @@ Wewnątrz funkcji _**Inquiry**_ jest wołane wrażenie VBA *DoEvents*, przekazuj
 > W przedstawionym rozwiązaniu asynchroniczna komunikacja serwera z Klientem przebiega dużo wolniej, bo często wywołanie funkcji *Inquiry* musi poczekać na "opublikowanie" przez serwer aktualnego stanu. Domyślnie następuje to co 1/5 sekundy (steruje tym parametr *--StatusFrequency*). Takie rozwiązanie oparte o potok diagnostyczny to "proteza" prawdziwej asynchroniczności. 
 
 > [!TIP] 
-> Jeżeli tylko Twój język programowania zawiera mechanizm *await*, użyj go w przedstawionej wcześniej "synchronicznej" wersji funcji *Send*. To nie spowoduje spowolnień.
+> Jeżeli tylko Twój język programowania zawiera mechanizm *await*, użyj go w przedstawionej wcześniej "synchronicznej" wersji funkcji *Send*. To nie spowoduje spowolnień.
 
-Na koniec dodatkowy drobiazg: linię żądania i jej parametry możesz wysłać w jedej instrukcji *WriteLine*. Wystarczy, że rozdzielisz je - to bardzo ważne - tabulacją (ASCII #09)i znakiem nowej linii (CRLF):
+Na koniec dodatkowy drobiazg: linię żądania i jej parametry możesz wysłać w jednej instrukcji *WriteLine*. Wystarczy, że rozdzielisz je - to bardzo ważne - tabulacją (ASCII #09)i znakiem nowej linii (CRLF):
 ```vbnet
 Public Function Send(ByVal request As String, Optional ByVal arguments = "") As String
     Dim result
@@ -332,7 +332,7 @@ Public Function Send(ByVal request As String, Optional ByVal arguments = "") As 
     Send = result
 End Function
 ```
-Jednokrokowe wysyłanie żądania i jego argumentów ma znaczenie w przypadku trybu synchronicznego. Gdybyś w pierwszej, "dwukrokowej" wersji funkcji *Send* (takiej jak [tutaj](#ref-send-sync1)) wpisał w trybie synchronicznym nazwę żądania z literówką, serwer odnotowałby błąd, po czym utknąłby z "deadlocku" z Klientem. 
+Jednokrokowe wysyłanie żądania i jego argumentów ma znaczenie w przypadku trybu synchronicznego. Gdybyś w pierwszej, "dwukrokowej" wersji funkcji *Send* (takiej jak [tutaj](#ref-send-sync1)) wpisał w trybie synchronicznym nazwę żądania z literówką, serwer odnotowałby błąd, po czym utknąłby w "deadlocku" z Klientem. 
 
 Ta blokada pojawiała się w "dwukrokowym" zapisie, bo po wysłaniu pierwszej linii, Klient wpisywał w drugiej linii z *WriteLine* argumenty żądania i czekał na ich odczyt przez serwer. Tej linii serwer jednak już nie odczytywał, gdy pierwsza linia spowodowała błąd. Serwer przechodził wtedy od razu do wpisania w potok *.out* szczegółów błędu. I tam sam zaczynał czekać, bo Klient czekający na odczyt poprzedniej linii (drugie *WriteLine*) nigdy nie docierał do odpowiedniej instrukcji odczytu (*ReadLine*). 
 
@@ -351,9 +351,9 @@ Zacznijmy od wewnętrznej architektury **Ksef.Services.exe**. W aplikacji dział
 * **Worker**: serwis podstawowy. Komunikuje się poprzez potoki *.in* i *.out*, obsługując przesyłane przez Klienta żądania.
 * **Indicator**: serwis pomocniczy. Zapisuje informacje o stanie programu do potoku *.sta*.
 
-Każdy z serwisów działa wtedy, gdy drugi czeka na zakończenie jakiejś operacji. Najczęściej oczekują na odczytanie przez Klienta informacji ze swoich potoków wyjściowych. *Worker* dodatkowo może także czekać na przysłanie przez Klienta nowego żądania, wpisanie danych wejściowych (jeżeli są wymagane) lub zwrot informacji przez wysłane żądanie HTTP. Podczas inicajlizacji obydwa serwisy oczekują także na przyłączenie przez Klienta potoków, które udostępniają.
+Każdy z serwisów działa wtedy, gdy drugi czeka na zakończenie jakiejś operacji. Najczęściej oczekują na odczytanie przez Klienta informacji ze swoich potoków wyjściowych. *Worker* dodatkowo może także czekać na przysłanie przez Klienta nowego żądania, wpisanie danych wejściowych (jeżeli są wymagane) lub zwrot informacji przez wysłane żądanie HTTP. Podczas inicjalizacji obydwa serwisy oczekują także na przyłączenie przez Klienta potoków, które udostępniają.
 
-Jeżeli Klient podłączył się do potoku *.sta*, to *Indicator* wpisuje do niego pierwszą linię ze stanem programu i przekazuje sterowanie do *Worker*. Zaczyna czekać na ewentualne odcztanie tej linii przez Klienta. Gdy Klient odczytał tę linię - wpisuje następną. Robi to z ustaloną max. częstotliwością (por. parametr *--StatusFrequency* linii poleceń programu).
+Jeżeli Klient podłączył się do potoku *.sta*, to *Indicator* wpisuje do niego pierwszą linię ze stanem programu i przekazuje sterowanie do *Worker*. Zaczyna czekać na ewentualne odczytanie tej linii przez Klienta. Gdy Klient odczytał tę linię - wpisuje następną. Robi to z ustaloną max. częstotliwością (por. parametr *--StatusFrequency* linii poleceń programu).
 
 Gdy serwis *Worker* oczekuje na żądanie, linia odczytana przez Klienta z potoku *.sta* wygląda jak poniżej (oczywiście, data i czasy będą w niej inne):
 ```
@@ -372,7 +372,7 @@ Gdy serwer (a dokładnie - serwis *Worker*) otrzyma żądanie, zmienia stan na *
 ```
 "NREQ.   (set: 21:42:36.555, '<żądanie>') was at 2025-07-10 21:42:36.556"
 ```
-Pierwszy z trzech znaków **poziomu zajęcia** (znak nr 5) zmienia się na kropkę, a w prawej części nawiastu pojawia się tekst otrzymanego od Klienta żądania.\
+Pierwszy z trzech znaków **poziomu zajęcia** (znak nr 5) zmienia się na kropkę, a w prawej części nawiasu pojawia się tekst otrzymanego od Klienta żądania.\
 Teraz *Worker* tworzy nowy *RequestHandler* - obiekt klasy przypisanej do obsługi tego żądania. Może zgłosić wyjątek (błąd), jeżeli go nie znajdzie.
 
 Gdy *Worker* stworzył obiekt do obsługi żądania, pyta go, czy oczekuje od Klienta dodatkowych danych (tzn. parametrów żądania). Jeżeli otrzyma potwierdzenie, to kolejnym stanem serwera jest **WRTE** ("Write"):
@@ -381,7 +381,7 @@ WRTE..  (set: 21:42:36.566, '<żądanie>' is being handled by <klasa obsługują
 ```
 Ten stan oznacza, że *Worker* przechodzi do odczytania z potoku *.in* dodatkowej linii danych, wpisanych przez Klienta. (Klient mógł to zrobić ze swojej strony wcześniej, zaraz po wpisaniu linii z nazwą żądania).
 
-Zwróć uwagę, że traz dwa z trzech znaków **poziomu zajęcia** (znaki nr 5 i 6) to kropki.
+Zwróć uwagę, że teraz dwa z trzech znaków **poziomu zajęcia** (znaki nr 5 i 6) to kropki.
 
 > [!CAUTION]
 Jeżeli Klient nie wpisze do potoku *.in* wymaganych przez program parametrów żądania, serwis *Worker* "zawiśnie", czekając na tę akcję.
@@ -404,7 +404,7 @@ Ostatnim ze stanów tego cyklu jest **READ**:
 "READ    (set: 21:42:48.865, '<żądanie>') was at 2025-07-10 21:42:48.869"
 ```
 <u>Stan *READ* wystąpi w każdym przypadku</u>: i gdy w czasie przetwarzania któregokolwiek ze stanów wcześniejszych wystąpił wyjątek (błąd), i jeżeli wszystko przebiegło poprawnie. Oczywiście, w przypadku błędu Klient odczyta z potoku jego szczegóły, a w przypadku powodzenia - dane otrzymane z serwera API. Jeżeli wywołane żądanie nie zwraca żadnych danych - będzie to pusta lista: "\{\}" <!-- "{}" -->.\
-Zwróć uwagę, że traz wszystkie trzy znaki **poziomu zajęcia** (5, 6 i 7) to spacje. To sygnał, że serwer (a dokładnie, jego serwis *Worker*) oczekuje od Klienta wczytania wpisanych w potok danych. 
+Zwróć uwagę, że teraz wszystkie trzy znaki **poziomu zajęcia** (5, 6 i 7) to spacje. To sygnał, że serwer (a dokładnie, jego serwis *Worker*) oczekuje od Klienta wczytania wpisanych w potok danych. 
 
 Po wczytaniu danych przez Klienta, serwer przechodzi z powrotem w stan *STBY*.
 
@@ -423,7 +423,7 @@ Ksef.Services tworzy dzienne pliki z logiem aktywności. Domyślnie znajdują si
 >Pojedynczy plik dziennika zawiera zapisy sesji *Ksef.Services*, które rozpoczęto w danym dniu (nawet, jeżeli zakończyły się już w następnym).
 
 > [!TIP]
-> Aby wyłączyć logowanie do pliku, wskaż foler, który nie istnieje.
+> Aby wyłączyć logowanie do pliku, wskaż folder, który nie istnieje.
 
 Zapisy pojawiające się w konsoli Ksef.Services to druga, ulotna forma dziennika, która znika wraz z zamknięciem tego okna.
 
@@ -438,7 +438,7 @@ Plik:
 Info	2025-07-23 08:16:50.059 <KSeF.Services.Worker> after 206ms:
 	Received new request: '/posts'
 ```
-Każdy wpis dziennika składa się z dwóch lub wiecej linii. W pierwszej linii znajdują się informacje "porządkowe":
+Każdy wpis dziennika składa się z dwóch lub więcej linii. W pierwszej linii znajdują się informacje "porządkowe":
 * Typ zapisu. Może tu być: ***Critical***, ***Error***, ***Warning***, ***Info***rmation, ***Debug***, ***Trace***. Określa wagę / poziom istotności informacji.
 * Data i czas zdarzenia (brak w przedstawionym wpisie z konsoli)
 * Klasa obiektu, który odnotowuje to zdarzenie. To pełna nazwa klasy (wraz z przestrzenią nazw). W przykładzie powyżej to serwis *Worker*.
@@ -449,7 +449,7 @@ W drugiej (i ewentualnie kolejnych) liniach wpisu znajduje się właściwy przek
 > [!TIP]
 > Informacja o czasie od poprzedniego wpisu dokonanego przez obiekt ułatwia orientację w ewentualnych opóźnieniach. Na przykład, żądania i odpowiedzi HTTP są w KSef.Services odnotowywane przez specjalny obiekt *HttpRequestsObserver*. Podany we wpisie do logu z otrzymanym rezultatem żądania HTTP (*HTTP response*) czas "after" to informacja, jak długo program czekał na odpowiedź serwera KSeF.
 
-Podobnie, czas "after" z zapisu o rozpoczęciu zamykania alikacji, odnotowany przez obiekt *Microsoft.Hosting.Lifetime*, informuje o całkowitym czasie tej sesji Ksef.Services:<a name="ref-shutdown-log"></a>
+Podobnie, czas "after" z zapisu o rozpoczęciu zamykania aplikacji, odnotowany przez obiekt *Microsoft.Hosting.Lifetime*, informuje o całkowitym czasie tej sesji Ksef.Services:<a name="ref-shutdown-log"></a>
 ```
 Info	2025-07-23 08:16:50.690 <Microsoft.Hosting.Lifetime> after 17.744s:
 	Application is shutting down...
@@ -674,7 +674,7 @@ zaszyfrowane dane, uzyskane z *#EncodeData* np.:
 	"encryptedBase64":"AQAAANCMnd8BFdERjHoAwE/Cl\u002BsBAAAAPbl...GvzBXWGbOLUgwSjngQ7uP\u002BQkO4/E"
 }
 ```
-gdy szyfowałeś bez dodatkowego zabezpieczenia \
+gdy szyfrowałeś bez dodatkowego zabezpieczenia \
 * _pwd_ \
 tekst hasła, jeżeli do szyfrowania użyto algorytmu AES.
 * _mix_ \
@@ -765,7 +765,7 @@ Przykład:
 >Pola _cipherIv_ i _initializationVector_ są identyczne, ale pozostawiłem obydwa, aby było łatwiej dokonać ewentualnego podziału tej struktury na część "dla siebie" i "dla KSeF".
 
 ### #GetInvoiceQrLink
-Zwraca url kodu QR faktury (w dokumentacji KSeF określany także jako "*kod QR I*") oraz, jeżeli wskażesz scieżkę do zapisania, tworzy odpowiedni plik obrazu (PNG) z tym kodem.
+Zwraca url kodu QR faktury (w dokumentacji KSeF określany także jako "*kod QR I*") oraz, jeżeli wskażesz ścieżkę do zapisania, tworzy odpowiedni plik obrazu (PNG) z tym kodem.
 
 _[=> spis treści](#spis-tresci)_
 
@@ -807,7 +807,7 @@ UWAGI:
 
 
 ### #GetCertificateQrLink
-Zwraca url kodu QR certyfikatu, który ma być nanoszony na wizualizację faktur wystawionych offline. (W dokumentacji KSeF określany także jako "*kod QR II*"). Jeżeli wskażesz scieżkę do zapisania, stworzy odpowiedni plik obrazu (PNG) z tym kodem.
+Zwraca url kodu QR certyfikatu, który ma być nanoszony na wizualizację faktur wystawionych offline. (W dokumentacji KSeF określany także jako "*kod QR II*"). Jeżeli wskażesz ścieżkę do zapisania, stworzy odpowiedni plik obrazu (PNG) z tym kodem.
 
 _[=> spis treści](#spis-tresci)_
 
@@ -907,7 +907,7 @@ ARGUMENTY:
 * *commonName*  
   Potoczna nazwa certyfikowanego podmiotu. Na przykład: "Test". Jeżeli jej nie podasz - program wpisze tu *formalName*.
 * *validFrom*  
-  od kiedy ten certyfikat jest ważny ("rrrr-MM-dd\[ hh:mm:ss]"). Jeżeli nie podasz tej daty - przjęta jest aktualny czas (UTC).
+  od kiedy ten certyfikat jest ważny ("rrrr-MM-dd\[ hh:mm:ss]"). Jeżeli nie podasz tej daty - przyjęty jest aktualny czas (UTC).
 * *validTo*  
   termin ważności certyfikatu ("rrrr-MM-dd\[ hh:mm:ss]"). Jeżeli nie podasz tej daty - przyjęty będzie okres 1 roku.
 * *encryption*  
@@ -977,9 +977,9 @@ ARGUMENTY:
 * *nip*
   Numer NIP (osoby fizycznej). 10 cyfr, to dane testowe - możesz wpisać cokolwiek
 * *validFrom*  
-  od kiedy ten certyfikat jest ważny ("rrrr-MM-dd\[ hh:mm:ss]"). Jezeli nie podasz tej daty - przjęta jest aktualny czas (UTC).
+  od kiedy ten certyfikat jest ważny ("rrrr-MM-dd\[ hh:mm:ss]"). Jeżeli nie podasz tej daty - przyjęty jest aktualny czas (UTC).
 * *validTo*  
-  termin ważności certyfikatu ("rrrr-MM-dd\[ hh:mm:ss]"). Jezeli nie podasz tej daty - przyjęty będzie okres 1 roku.
+  termin ważności certyfikatu ("rrrr-MM-dd\[ hh:mm:ss]"). Jeżeli nie podasz tej daty - przyjęty będzie okres 1 roku.
 * *encryption*  
   typ zastosowanego klucza. Domyślnie to "RSA", ale możesz też wpisać "ECDsa" (tzw. "klucz eliptyczny"). Wpisuj te symbole zachowując podaną tu konwencję dużych i małych liter!
 * *saveTo*  <= zawsze
@@ -1101,9 +1101,9 @@ Strukturę opisującą właściwości tokena. Na przykład dla użytkownika z po
     "permissionsEffective": []
 }
 ```
-(Nip:7781464139 udzielił wcześniej Nip:5251469286 uprawnień _InvoiceRead_, _InvoiceWrite_, dzięki czemu Nip:5251469286 może się zalogowac do jego kontekstu).
+(Nip:7781464139 udzielił wcześniej Nip:5251469286 uprawnień _InvoiceRead_, _InvoiceWrite_, dzięki czemu Nip:5251469286 może się zalogować do jego kontekstu).
 
-Własciwości tokena gdy użytkownik z Nip:5251469286 jest "u siebie", zalogowany pieczęcią firmową, wyglądają tak:
+Właściwości tokena gdy użytkownik z Nip:5251469286 jest "u siebie", zalogowany pieczęcią firmową, wyglądają tak:
 
 ```json
 {
@@ -1131,7 +1131,7 @@ Własciwości tokena gdy użytkownik z Nip:5251469286 jest "u siebie", zalogowan
 }
 ```
 
-Własciwości tokena tego samego użytkownika po uwierzytelnieniu osobistym certyfikatem kwalifikowanym (podpisem), wyglądają tak:
+Właściwości tokena tego samego użytkownika po uwierzytelnieniu osobistym certyfikatem kwalifikowanym (podpisem), wyglądają tak:
 ```json
 {
     "issuer": "ksef-api-te",
@@ -1514,7 +1514,7 @@ _[=> spis treści](#spis-tresci)_
 ARGUMENTY:
 
 * _store_ <= zawsze  \
-  Lokalizacja magazynu. Zazwyczaj to "CurrentUser" - jego ekwiwalentem jest także wartośc "". Alternatywa to "LocalMachine" (dodałem tę możliwość na wszelki wypadek). Inne możliwe lokalizacje powstają, gdy w Windows jest uruchomiona _Certification Service_. Pozostawiłem możliwość ich wpisania, ale nie sądzę, bym kiedykolwiek z nich miał korzystać.
+  Lokalizacja magazynu. Zazwyczaj to "CurrentUser" - jego ekwiwalentem jest także wartość "". Alternatywa to "LocalMachine" (dodałem tę możliwość na wszelki wypadek). Inne możliwe lokalizacje powstają, gdy w Windows jest uruchomiona _Certification Service_. Pozostawiłem możliwość ich wpisania, ale nie sądzę, bym kiedykolwiek z nich miał korzystać.
 
 * _oidPolicies_ \
 Filtr: rozdzielana średnikiem lista kodów OID polityk certyfikatu. Metoda zwraca certyfikat, w którym wystąpił jeden z tych OID. Wartość domyślna to kody OID występujące w certyfikatach kwalifikowanych: ```"0.4.0.194112.1.1;0.4.0.194112.1.2;0.4.0.194112.1.3"``` \
@@ -1523,7 +1523,7 @@ Jeżeli chcesz wyłączyć ten filtr - nadaj mu wartość "".
 * _subjectPhrases_ \
 Filtr: rozdzielana średnikiem lista tekstów. Metoda zwraca certyfikat, w którego polu _subject_ wystąpiła jedna z tych fraz. Domyślnie ten filtr jest wyłączony - ma wartość "".
 >[!TIP]
->Możesz nadac _subjectPhrases_ wartości _"PNOPL-;TIN-;NIP-;VATPL-"_, aby uzyskać tylko te certyfikaty, którymi możesz uwierzytelnić się w KSeF.
+>Możesz nadać _subjectPhrases_ wartości _"PNOPL-;TIN-;NIP-;VATPL-"_, aby uzyskać tylko te certyfikaty, którymi możesz uwierzytelnić się w KSeF.
 
 * _usedFor_ \
   Filtr na deklarowane zastosowania certyfikatu. Wartością może być jeden z symboli, lub jego wartość liczbowa, podana w nawiasie z prawej strony:
@@ -1668,7 +1668,7 @@ ARGUMENTY:
   Wartość uzyskana z [GetAuthChallenge](#getauthchallenge).
 
 * _useFingertip_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy tworzona struktura będzie potem podpisywana certyfikatem osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowu) gdy tworzona struktura będzie potem podpisywana certyfikatem osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
 
 > Identyfikator tzw. "kontekstu", czyli podmiotu, do konta którego loguje się użytkownik (Należy zawsze podać jedno z poniższych pól):
 
@@ -1733,7 +1733,7 @@ Pobiera certyfikat o podanej nazwie (tzw. _"Friendly Name"_) i jego klucz prywat
 * _certificateSn_ \
 Pobiera certyfikat o podanym numerze seryjnym i jego klucz prywatny z magazynu certyfikatów Windows aktualnego użytkownika. 
 >[!NOTE]
->Podczas wyszukiwania w magazynie Windows program pomja certyfikaty przeterminowane. Może wyświetlić systemowe okno dialogowe do wpisania PIN certyfikatu kwalifikowanego (np. takiego z karty). 
+>Podczas wyszukiwania w magazynie Windows program pomija certyfikaty przeterminowane. Może wyświetlić systemowe okno dialogowe do wpisania PIN certyfikatu kwalifikowanego (np. takiego z karty). 
 
 Przykładowa struktura argumentów odczytująca certyfikat z plików _*.pem_:
 ```json
@@ -1761,7 +1761,7 @@ podpisany XML jako dane binarne, enkodowane w Base64 (zwracany, gdy w argumentac
 {"signedFile":"C:\\Users\\Hyperbook\\source\\repos\\KSeF-API\\KSeF.Services\\bin\\Debug\\RequestSigned.xml"}
 ```
 UWAGI: 
-* XML do podpisania można wskazać jako plik (_srcFile_) lub jego zawartosć już odczytana jako tekst (_xmlContent_). Jeden z tych dwóch argumentów musi zostać podany.
+* XML do podpisania można wskazać jako plik (_srcFile_) lub jego zawartość już odczytana jako tekst (_xmlContent_). Jeden z tych dwóch argumentów musi zostać podany.
 * Certyfikaty i klucz prywatny w formacie PEM mogą być podane wprost, jako tekst (para _CertificatePem_ + _PrivateKeyPem_) lub poprzez wskazanie zawierających je plików (para _CertificateFile_ + _PrivateKeyFile_).
 * Jeżeli "_privateKeyPem/File_" jest pominięty, program zakłada, że klucz prywatny znajduje się także w tekście "_certificatePem/File_"
 * Należy podać wartość "_certificatePem/File_"[+"_privateKeyPem/File_"] LUB "_certificateName_". To alternatywa. Brak jakiejkolwiek informacji o certyfikacie wywoła wyjątek. 
@@ -1823,10 +1823,10 @@ ARGUMENTY: (Wariant 1: wewnętrznie tworzy i podpisuje XML żądania)
   Jeżeli _certificatePem_ nie zawiera klucza prywatnego - podaj go w tym parametrze (w formacie PEM).
 
 * _useFingertip_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy _certificatePem_ należy do osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowu) gdy _certificatePem_ należy do osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
 
 * _verifyCertificationChain_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowu) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
 
 Przykład:
 ```json
@@ -1847,7 +1847,7 @@ ARGUMENTY (Wariant 2: przekazujemy podpisany XML żądania):
   Podpisany XML jako dane binarne, enkodowane w Base64. (Można tu podstawić być wartość _base64Content_, zwróconą przez [#XadesSign](#xadessign)).
 
 * _verifyCertificationChain_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowu) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
 >[!NOTE]
 > Podpisany XML musi być podany: albo jako _signedRequestFile_, albo jako _signedRequestBase64_. Inaczej żądanie zgłosi brak danych wejściowych.
 
@@ -2284,7 +2284,7 @@ Aktualny token dostępowy.
 REZULTAT: \
 
 * _referenceNumber_  <= zawsze \
-  Numer referencyjny uwtorzonej sesji wsadowej
+  Numer referencyjny utworzonej sesji wsadowej
 
 Przykład:
 
@@ -2297,7 +2297,7 @@ Przykład:
 ### CloseBatchSession
 Kończy tworzenie wsadowej sesji wysyłania faktur sprzedaży.
 >[!NOTE]
->To polecenie uruchamia przetwarzanie "wsadu" fakur, stworzonego i wysłanego na serwer KSeF za pomocą metody [OpenBatchSession](#openbatchsession).
+>To polecenie uruchamia przetwarzanie "wsadu" faktur, stworzonego i wysłanego na serwer KSeF za pomocą metody [OpenBatchSession](#openbatchsession).
 
 _[=> spis treści](#spis-tresci)_
 
@@ -2323,7 +2323,7 @@ REZULTAT: brak
 
 Podaje status wskazanej sesji wysyłania faktur (tak interaktywnej, jak i wsadowej)
 
-Metadane sesji zawierją url do jej UPO. Trochę oportunistycznie, dodałem temu żądaniu "efekt uboczny" w postaci zapisania tego UPO do pliku o podanej nazwie. W ten sposób nie trzeba wywoływać oddzielnego żądania, które to realizuje.
+Metadane sesji zawierają url do jej UPO. Trochę oportunistycznie, dodałem temu żądaniu "efekt uboczny" w postaci zapisania tego UPO do pliku o podanej nazwie. W ten sposób nie trzeba wywoływać oddzielnego żądania, które to realizuje.
 
 _[=> spis treści](#spis-tresci)_
 
@@ -2406,7 +2406,7 @@ Liczba faktur odrzuconych (trzeba korzystając z indywidualnych statusów faktur
 
 Zwraca status przetworzenia wskazanej faktury wysłanej do KSeF.
 
-Metdane faktury zawierają url do jej UPO. Trochę oportunistycznie, dodałem temu żądaniu "efekt uboczny" w postaci zapisania UPO do pliku o wskazanej nazwie.
+Metadane faktury zawierają url do jej UPO. Trochę oportunistycznie, dodałem temu żądaniu "efekt uboczny" w postaci zapisania UPO do pliku o wskazanej nazwie.
 
 _[=> spis treści](#spis-tresci)_
 
@@ -2518,7 +2518,7 @@ Przykład:
 
 ZWRACA:
 * _upoFile_ <= zawsze \
-Pełna ścieżka dla wynikowego (podpisanego) pliku _*.xml_. (Ewentuanlne rozwinięcie *dstFile*. Tak - dla potwierdzenia).
+Pełna ścieżka dla wynikowego (podpisanego) pliku _*.xml_. (Ewentualne rozwinięcie *dstFile*. Tak - dla potwierdzenia).
 
 Przykład:
 ```json
@@ -2528,7 +2528,7 @@ Przykład:
 ```
 ### ListSessionInvoices
 
-Pobiera listę (metadane) faktur przetworzonych przez sesję. W przypadku dużej liczby faktur przekraczajacej *pageSize* zwraca *continuationToken*, umożliwiający pobranie reszty w kolejnym wywołaniu.
+Pobiera listę (metadane) faktur przetworzonych przez sesję. W przypadku dużej liczby faktur przekraczającej *pageSize* zwraca *continuationToken*, umożliwiający pobranie reszty w kolejnym wywołaniu.
 
 Metadane pobranych faktur z wysyłek wsadowych zawierają oryginalną nazwę pliku i url-e do indywidualnych UPO. Trochę oportunistycznie, dodałem temu żądaniu "efekt uboczny" w postaci pobierania ich UPO do plików we wskazanym folderze.
 
@@ -2781,7 +2781,7 @@ Przykład:
 
 ZWRACA:
 * _invoiceFile_ <= zawsze \
-Pełna ścieżka dla wynikowego pliku _*.xml_. (Ewentuanlne rozwinięcie *dstFile*. Tak - dla potwierdzenia).
+Pełna ścieżka dla wynikowego pliku _*.xml_. (Ewentualne rozwinięcie *dstFile*. Tak - dla potwierdzenia).
 
 Przykład:
 ```json
@@ -2851,7 +2851,7 @@ Przykład:
 
 ### GetInvoicesRequestStatus
 
-Podaje status żądania pobrania (w API nazwya się to "eksportem") faktur
+Podaje status żądania pobrania (w API nazywa się to "eksportem") faktur
 
 _[=> spis treści](#spis-tresci)_
 
@@ -2923,7 +2923,7 @@ Tylko dla sesji o statusie 200. Linki do pobrania paczek z fakturami. (Szczegó�
 ```
 
 ### DownloadInvoices
-Pobiera paczki z fakturami i rozpakowauje ich zawartość (pliki *.XML faktur) do wskazanego folderu na dysku. Zwraca listę metadanych pobranych faktur.
+Pobiera paczki z fakturami i rozpakowuje ich zawartość (pliki *.XML faktur) do wskazanego folderu na dysku. Zwraca listę metadanych pobranych faktur.
 
 _[=> spis treści](#spis-tresci)_
 
@@ -3181,7 +3181,7 @@ Tekst certyfikatu w formacie PEM.
 ```
 
 ### (pozostałe)
-Możesz wywołać dowolny enpoint KSeF, przesyłając jako żądanie jego url wraz z ewentualnymi parametrami (bez nazwy serwera). Temu żądaniu muszą towarzyszyć wyliczne poniżej argumenty:
+Możesz wywołać dowolny endpoint KSeF, przesyłając jako żądanie jego url wraz z ewentualnymi parametrami (bez nazwy serwera). Temu żądaniu muszą towarzyszyć wyliczone poniżej argumenty:
 
 _[=> spis treści](#spis-tresci)_
 
@@ -3197,7 +3197,7 @@ Dane przesyłane metodą "POST". JSON lub XML. W przypadku JSON - zamiast cudzys
 Opcjonalny słownik ("nazwa":"wartość") dodatkowych nagłówków HTTP
 
 * _accessToken_ \
-Aktualny token dostępowy (dla niektórych ządań nie jest potrzebny)
+Aktualny token dostępowy (dla niektórych żądań nie jest potrzebny)
 
 Przykład: dane przesyłane żądaniem POST "*/api/v2/invoices/query/metadata*":
 ```json
@@ -3258,7 +3258,7 @@ Zazwyczaj JSON ze zawartością "stworzonego" / "zmienionego" posta, np.:
 ```
 Wyjątkiem jest metoda "DELETE", która zwraca pustą strukturę ("{}")
 UWAGI: \
-* Dla niektórych metod, użycie id=101 powoduje ciekway błąd serwera ToDo.
+* Dla niektórych metod, użycie id=101 powoduje ciekawy błąd serwera ToDo.
 
 ### (pozostałe)
 Gdy wywołasz dowolne inne polecenie udostępniane przez serwer ToDo (np. "/users/1", albo "/comments"), to zostanie ono zrealizowane jako żądanie HTTP "GET":
@@ -3334,7 +3334,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 
 ## wersja 1.0.0.2
 2026-04-13
-* Drobna poprawka w logowaniu (przechwycenie błędu chwilowego braku dostępu do pliku loga)
+* Drobna poprawka w logowaniu (przechwycenie błędu chwilowego braku dostępu do pliku logu)
 
 ## wersja 1.0.0.1
 2026-01-10
@@ -3351,7 +3351,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 ## wersja 0.9.0.0
 2025-11-24
 * Dodane i przetestowane polecenia pobraniu (eksportu z KSeF) paczki faktur: SubmitInvoicesRequest, GetInvoicesRequestStatus, DownloadInvoices.
-* Dodane polecenie #WindowState, sterujące trybem wyświetlania okna konsoli KSeF.Services. (Okazało się potrzebne, by przy okazji wywoływania #XadesSign dla podpisu z magazynu Windows na chwilę zmienić stan okna do _Normal_. Tylko w takim stanie ewentualne systemowe okno dialogowe na wpianie PIN użytego certyfikatu pojawia się na pierwszym planie). 
+* Dodane polecenie #WindowState, sterujące trybem wyświetlania okna konsoli KSeF.Services. (Okazało się potrzebne, by przy okazji wywoływania #XadesSign dla podpisu z magazynu Windows na chwilę zmienić stan okna do _Normal_. Tylko w takim stanie ewentualne systemowe okno dialogowe na wpisanie PIN użytego certyfikatu pojawia się na pierwszym planie). 
 * Usunięte różne zauważone błędy.
 
 ## wersja 0.8.0.0
@@ -3365,7 +3365,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Dodane nowe polecenia lokalne: #GetTokenProperties, #GetCertificateProperties, #ListStoreCertificates.
 * Dodano polecenia pobierania faktur z repozytorium KSeF (w KSeF nazywa się to "eksportem").
 * Dodano obsługę wysyłki wsadowej
-* Dodano domyślną obsługę żądań, zwracającą rezultat dowolnego żądania REST wysłanego do KSeF. (Kolejne wyspecjalizowane żądania będę dodawać, gdy będa wymagać jakiegoś dodatkowego przetworzenia ppo stronie programu).
+* Dodano domyślną obsługę żądań, zwracającą rezultat dowolnego żądania REST wysłanego do KSeF. (Kolejne wyspecjalizowane żądania będę dodawać, gdy będą wymagać jakiegoś dodatkowego przetworzenia po stronie programu).
 * Dodałem dwa nowe żądania związane z procesem obsługi wniosku o certyfikat KSeF.
 * Wszystkie metody są przetestowane
 
@@ -3383,7 +3383,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 
 ## wersja 0.4.0.0
 2025-09-19 
-* Dodane polecenia uwierzytlenienia API KSeF i wysyłania faktur sprzedaży (jeszcze nie przetestowane). 
+* Dodane polecenia uwierzytelnienia API KSeF i wysyłania faktur sprzedaży (jeszcze nie przetestowane). 
 * Drobne poprawki w argumentach programu (serwer KSeF można wskazać za pomocą nazwy symbolicznej: TEST, DEMO, PROD). 
 
 ## wersja 0.3.0.0
