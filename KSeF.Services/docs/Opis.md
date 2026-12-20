@@ -1818,18 +1818,18 @@ ARGUMENTY: (Wariant 1: wewnętrznie tworzy i podpisuje XML żądania)
   Jeżeli _certificatePem_ nie zawiera klucza prywatnego - podaj go w tym parametrze (w formacie PEM).
 
 * _useFingertip_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy _ksefCertificatePem_ należy do osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy _certificatePem_ należy do osoby nie będącej obywatelem Polski. (Dokładniej: gdy na formularzu ZAW-FA jako identyfikator osoby fizycznej wskazano tzw. odcisk palca ("fingertip") jej certyfikatu). Domyślnie: false.
 
 * _verifyCertificationChain_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _ksefCertificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
 
 Przykład:
 ```json
 { 
   "challenge":"20250912-CR-226FB7B000-3ACF9BE4C0-10",
   "nip":"1234567890",
-  "ksefCertificatePem":"-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----",
-  "ksefPrivateKeyPem":"-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----",
+  "certificatePem":"-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----",
+  "privateKeyPem":"-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----",
   "useFingertip":true
 }
 ```
@@ -1842,7 +1842,7 @@ ARGUMENTY (Wariant 2: przekazujemy podpisany XML żądania):
   Podpisany XML jako dane binarne, enkodowane w Base64. (Można tu podstawić być wartość _base64Content_, zwróconą przez [#XadesSign](#xadessign)).
 
 * _verifyCertificationChain_ \
-  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _ksefCertificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
+  Użyj tej flagi z wartością **true** (bez cudzysłowia) gdy chcesz zweryfikować cały "łańcuch uwierzytelnień" z _certificatePem_. To może znacznie wydłużyć czas logowania do KSeF. Domyślnie: false.
 >[!NOTE]
 > Podpisany XML musi być podany: albo jako _signedRequestFile_, albo jako _signedRequestBase64_. Inaczej żądanie zgłosi brak danych wejściowych.
 
