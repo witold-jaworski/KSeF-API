@@ -15,6 +15,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml;
 
@@ -113,12 +114,23 @@ namespace KSeF.Services.Api
 			{
 				var details = ex.InnerException switch
 				{
-					JsonException jex => jex.Message,
+					JsonException jex => DescribeError(jex),
 					InvalidOperationException => "the data is empty (null)",
 					_ => ex.InnerException?.GetType().Name ?? "unknown error"
 				};
 				throw new InvalidOperationException($"Cannot parse data of the request: {details}", ex.InnerException as JsonException);
 			}
+		}
+
+		//Pomocnicza dla ParseInput(): zwraca opis błędu w danych JSON
+		//Najczęstszy przypadek - niepoprawną wartość pola (np. spoza listy dozwolonych) - opisuje prościej niż System.Text.Json
+		private static string DescribeError(JsonException ex)
+		{
+			//Nazwa typu może być też ujęta w "System.Nullable`1[...]". Interesuje nas tylko jej ostatni człon:
+			var type = Regex.Match(ex.Message, @"could not be converted to (?:[^\s\[]*\[)?(?:\w+[.+])*(\w+)\]?\. Path:");
+			if (type.Success && ex.Path != null && ex.Path.StartsWith("$."))
+				return $"invalid value of the '{ex.Path[2..]}' field (expected type: {type.Groups[1].Value})";
+			return ex.Message;
 		}
 
 		//Ładuje certyfikat, który może być podany na różne sposoby (plik/string PEM),

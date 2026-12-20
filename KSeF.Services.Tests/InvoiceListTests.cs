@@ -41,6 +41,15 @@ namespace KSeF.Services.Tests
 			await GetPageAsync("Subject1", to.AddDays(-1), to, 0);
 		}
 
+		//Nieznana wartość argumentu: komunikat ma wskazywać pole, którego dotyczy
+		[Fact]
+		public async Task RejectUnknownSubject()
+		{
+			var to = DateTimeOffset.UtcNow;
+			var error = await Assert.ThrowsAsync<ServicesException>(() => GetPageAsync("Subject4", to.AddDays(-1), to, 0));
+			Assert.Contains("'filters.subjectType'", error.Message);
+		}
+
 		private async Task<JsonElement> GetPageAsync(string subjectType, DateTimeOffset from, DateTimeOffset to, int pageOffset)
 		{
 			return await session.Client.SendAsync("ListSubjectInvoices", new

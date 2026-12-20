@@ -82,14 +82,19 @@ function openPipe(open) {
 	throw new Error("KSeF.Services nie odpowiada. Zobacz dziennik programu w folderze \"logs\".");
 }
 
-// Pomocnicza: zwraca folder programu skompilowanego w Visual Studio
+// Pomocnicza: zwraca folder programu skompilowanego w Visual Studio (gdy jest kilka kompilacji - najnowszej)
 function findServicesFolder() {
 	var bin = fso.BuildPath(scriptFolder(), "..\\..\\bin\\");
 	var folders = [bin + "Release\\net9.0", bin + "Debug\\net9.0"];
+	var newest = null, newestDate = 0;
 	for (var i = 0; i < folders.length; i++) {
-		if (fso.FileExists(fso.BuildPath(folders[i], "KSeF.Services.exe"))) return fso.GetAbsolutePathName(folders[i]);
+		var file = fso.BuildPath(folders[i], "KSeF.Services.dll"); // data *.exe nie zawsze zmienia się po kompilacji
+		if (!fso.FileExists(file)) continue;
+		var date = new Date(fso.GetFile(file).DateLastModified).getTime();
+		if (date > newestDate) { newest = folders[i]; newestDate = date; }
 	}
-	throw new Error("Podaj folder z programem KSeF.Services.exe w argumencie /services");
+	if (newest == null) throw new Error("Podaj folder z programem KSeF.Services.exe w argumencie /services");
+	return fso.GetAbsolutePathName(newest);
 }
 
 // Pomocnicza: ujmuje ścieżkę w cudzysłowy (na wypadek spacji)

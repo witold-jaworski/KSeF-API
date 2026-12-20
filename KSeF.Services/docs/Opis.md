@@ -3301,7 +3301,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 ## wersja 1.0.0.5
 2026-12-20
 * Dzienniki programu: hasła i klucze (pola _password_, _pwd_, _privateKeyPem_, _base64Key_, _cipherKey_) są teraz ukrywane w całości, a token _authToken_ - maskowany tak jak pozostałe tokeny. Maskowanie działa także dla niepoprawnych tekstów JSON oraz dla odpowiedzi serwera w formacie _application/problem+json_.
-* Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu.
+* Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu. Komunikat o niepoprawnej wartości wskazuje pole, np. "invalid value of the 'filters.subjectType' field".
 * Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
 * Zamknięcie potoku diagnostycznego *.sta* przez Klienta nie kończy już działania programu. Wyłącza tylko raportowanie jego stanu.
 * Zakończenie programu z powodu utraty połączenia z Klientem (a nie polecenia [END](#end)) jest odnotowywane w dzienniku jako "Abnormal termination". Klient ma teraz 60 sekund na otwarcie potoku *.in* po otwarciu *.out*: potem program sam się zamyka, zamiast czekać w nieskończoność.
