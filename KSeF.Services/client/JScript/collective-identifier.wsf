@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Identyfikator zbiorczy płatności, jako przykład żądań, których KSeF.Services nie obsługuje pod własną nazwą -->
+<job id="collective-identifier">
+	<runtime>
+		<description>
+Tworzy w środowisku TEST KSeF identyfikator zbiorczy (IZ) dla dwóch faktur sprzedaży, a potem odczytuje ich listę.
+IZ pozwala nabywcy zapłacić za wiele faktur jednym przelewem.
+Korzysta z refresh tokena zapisanego przez skrypt auth-certificate.wsf. Faktury możesz wcześniej wysłać skryptem send-invoices.wsf.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="days" helpstring="szukaj faktur z tylu ostatnich dni, najwyżej 100 (domyślnie: 30)" type="string" required="false"/>
+		<example>Przykład: cscript collective-identifier.wsf /days:7</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/dates.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var exitCode = 0;
+var ksef = null;
+
+try {
+	var tokenFile = fso.BuildPath(dataFolder, "refreshToken.txt");
+	if (!fso.FileExists(tokenFile)) throw new Error("Brak refresh tokena. Najpierw uruchom skrypt auth-certificate.wsf");
+
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 1: uzyskanie tokena dostępowego (por. auth-refresh-token.wsf).
+	var accessToken = ksef.send("RefreshAccessToken", { refreshToken: readFile(tokenFile) }).accessToken.token;
+
+	// Krok 2: wybór faktur sprzedaży. IZ musi obejmować co najmniej dwie.
+	// UWAGA: KSeF przyjmie tylko faktury, które już trwale zapisał. Dla dopiero co wysłanej zwróci błąd 71001 ("nie istnieje"),
+	// choć nadał jej numer. Na tej liście (wg "PermanentStorage") są wyłącznie zapisane. Jeżeli tworzysz IZ zaraz po wysłaniu 
+	// faktury, powtarzaj co sekundę GetSessionInvoice, aż w rezultacie pojawi się pole permanentStorageDate.
+	var found = ksef.send("ListSubjectInvoices", {
+		filters: {
+			subjectType: "Subject1", // sprzedawca
+			dateRange: { dateType: "PermanentStorage", from: toIsoDate(daysAgo(Number(argument("days", 30)))) }
+		},
+		accessToken: accessToken
+	}).invoices;
+
+	var items = [];
+	for (var i = 0; i < found.length && items.length < 2; i++) {
+		var invoice = found[i];
+		if (invoice.grossAmount <= 0) continue; // np. korekta: nie ma za co płacić
+		items.push({
+			ksefNumber: invoice.ksefNumber,
+			payment: { amount: invoice.grossAmount, currency: invoice.currency }, // można podać także część kwoty
+			description: "Zapłata za \"" + invoice.invoiceNumber + "\"" // opcjonalny, widoczny dla nabywcy
+		});
+	}
+	if (items.length < 2) throw new Error("Za mało faktur sprzedaży. Wyślij je skryptem send-invoices.wsf i za chwilę spróbuj ponownie");
+
+	// Krok 3: utworzenie IZ.
+	// KSeF.Services nie ma na to oddzielnego żądania. W takim przypadku nazwą żądania jest adres z dokumentacji API KSeF, 
+	// a struktura, którą opisuje dokumentacja, trafia do argumentu "body". Jest to tekst, w którym apostrofy zastępują 
+	// cudzysłowy. Przygotowuje go funkcja toBody() z pliku lib/json.js.
+	var identifier = ksef.send("/api/v2/collective-identifiers", {
+		method: "POST",
+		body: toBody({ invoices: items }),
+		accessToken: accessToken
+	}).collectiveIdentifierNumber;
+	WScript.Echo("Identyfikator zbiorczy: " + identifier); // ten numer podaje się w tytule przelewu
+
+	// Krok 4: odczytanie faktur, których dotyczy IZ (tak zrobi np. nabywca). 
+	// Parametry adresu (?pageSize=...) wpisuje się wprost do nazwy żądania.
+	var result = ksef.send("/api/v2/collective-identifiers/invoices?pageSize=100", {
+		method: "POST",
+		body: toBody({ collectiveIdentifierNumbers: [identifier] }), // można podać do 10 identyfikatorów
+		accessToken: accessToken
+	});
+	for (var i = 0; i < result.invoices.length; i++) {
+		var item = result.invoices[i];
+		WScript.Echo("  " + item.ksefNumber + "  " + item.payment.amount + " " + item.payment.currency + "  " + item.description);
+	}
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>

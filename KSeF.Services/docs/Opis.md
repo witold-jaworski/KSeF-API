@@ -3330,7 +3330,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * [#EncodeData](#encodedata), [#DecodeData](#decodedata): hasło (_pwd_) może teraz zawierać polskie znaki w dowolnym miejscu (dotychczas powodowały błąd, gdy były wśród ostatnich 16 znaków). Dane zaszyfrowane wcześniej można nadal odczytać.
 * Ograniczony dostęp do potoków: inne konta Windows nie mogą już odczytać odpowiedzi programu (zawierają m.in. tokeny) ani jego stanu.
 * Argument _body_ [pozostałych żądań](#pozostałe): poprawiona obsługa sekwencji ze znakiem `\` (np. `\u0142`, `\/`, `\'`). W wersji 1.0.0.4 były przesyłane do KSeF dosłownie lub powodowały błąd, co zniekształcało np. opisy faktur w identyfikatorach zbiorczych.
-* Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego, pobieranie listy i plików XML faktur oraz ich wysyłanie.
+* Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego, pobieranie listy i plików XML faktur, ich wysyłanie, kody QR faktur offline i identyfikatory zbiorcze.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
 
 ## wersja 1.0.0.4

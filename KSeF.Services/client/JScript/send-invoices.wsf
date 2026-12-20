@@ -43,13 +43,8 @@ try {
 		var now = new Date();
 		for (var i = 1; i <= Number(argument("count", 2)); i++) {
 			var number = "JS-" + toLocalDate(now) + "-" + toTimeDigits(now) + "-" + i; // musi być niepowtarzalny
-			var xml = loadInvoice(fso.BuildPath(scriptFolder(), "samples\\invoice.xml"));
-			setField(xml, "//fa:Podmiot1//fa:NIP", nip);
-			setField(xml, "//fa:DataWytworzeniaFa", toIsoDate(now));
-			setField(xml, "//fa:Fa/fa:P_1", toLocalDate(now)); // data wystawienia. Wcześniejsza niż dziś oznacza fakturę offline
-			setField(xml, "//fa:Fa/fa:P_2", number);
 			var file = fso.BuildPath(sentFolder, number + ".xml");
-			xml.save(file);
+			createSampleInvoice(file, nip, number, now);
 			files.push(file);
 		}
 	}

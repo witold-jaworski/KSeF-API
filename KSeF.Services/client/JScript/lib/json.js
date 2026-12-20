@@ -37,6 +37,14 @@ function quoteJson(text) {
 	}) + '"';
 }
 
+// Zwraca tekst dla argumentu "body" żądań ogólnych (tych, których nazwą jest adres API, np. "/api/v2/collective-identifiers").
+// To JSON, w którym cudzysłowy są zastąpione apostrofami, a apostrofy z danych - kodem \u0027
+// Argumenty:
+//	value:	obiekt z danymi
+function toBody(value) {
+	return toJson(value).replace(/'/g, "\\u0027").replace(/"/g, "'");
+}
+
 // Zwraca obiekt odczytany z tekstu JSON
 // Argumenty:
 //	text:	tekst JSON

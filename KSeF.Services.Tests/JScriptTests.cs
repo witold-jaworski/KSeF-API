@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -84,6 +85,36 @@ namespace KSeF.Services.Tests
 
 			output = await RunAsync("download-invoices.wsf", "/subject:Subject2");
 			Assert.Contains("Faktury zapisane w KSeF od: " + next, output);
+		}
+
+		//Identyfikator zbiorczy dla dwóch faktur: po utworzeniu IZ skrypt ma odczytać obie, z niezmienionymi opisami
+		[Fact]
+		public async Task CreateCollectiveIdentifier()
+		{
+			await EnsureTokenAsync();
+			var output = await RunAsync("collective-identifier.wsf");
+			Assert.Matches(@"Identyfikator zbiorczy: \S{35}\s", output);
+			Assert.Equal(2, Regex.Count(output, $@"^  {TestSettings.NIP}-\S+  [\d.]+ [A-Z]{{3}}  Zapłata za "".+""\r?$", RegexOptions.Multiline));
+		}
+
+		//Kody QR faktury offline: linki i obrazy
+		[Fact]
+		public async Task CreateOfflineQrCodes()
+		{
+			Directory.CreateDirectory(_dataFolder);
+			File.Delete(Path.Combine(_dataFolder, "seal-offline.pem")); //skrypt nie sprawdza jego ważności
+			var folder = Path.Combine(_dataFolder, "offline");
+			if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+
+			var output = await RunAsync("offline-qr.wsf");
+			var file = Assert.Single(Directory.GetFiles(folder, "*.xml"));
+			var hash = Convert.ToBase64String(SHA256.HashData(File.ReadAllBytes(file))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+			Assert.Matches($@"https://\S+/invoice/{TestSettings.NIP}/\d\d-\d\d-\d{{4}}/{hash}\s", output);
+			Assert.Matches($@"https://\S+/certificate/Nip/{TestSettings.NIP}/{TestSettings.NIP}/[0-9A-F]+/{hash}/\S+\s", output);
+
+			byte[] signature = [0x89, (byte)'P', (byte)'N', (byte)'G'];
+			foreach (var suffix in new[] { "-QR1.png", "-QR2.png" })
+				Assert.Equal(signature, File.ReadAllBytes(Path.ChangeExtension(file, null) + suffix)[..signature.Length]);
 		}
 
 		//Refresh token jest ważny 7 dni. Uwierzytelnij się tylko wtedy, gdy go nie ma, albo zaraz wygaśnie

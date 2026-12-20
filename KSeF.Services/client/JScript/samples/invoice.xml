@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Wzór fikcyjnej faktury sprzedaży w strukturze FA(3), tylko z najważniejszymi polami.
-     Skrypt send-invoices.wsf wpisuje do kopii tego pliku: NIP sprzedawcy, numer i daty. -->
+     Skrypty send-invoices.wsf i offline-qr.wsf wpisują do kopii tego pliku: NIP sprzedawcy, numer i daty. -->
 <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
 	<Naglowek>
 		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>

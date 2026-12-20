@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kody QR dla faktury wystawionej offline -->
+<job id="offline-qr">
+	<runtime>
+		<description>
+Tworzy oba kody QR, które muszą się znaleźć na fakturze przekazanej nabywcy przed wysłaniem jej do KSeF (tryb offline).
+Nie wymaga połączenia z Internetem ani wcześniejszego uwierzytelnienia.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="nip" helpstring="NIP firmy (domyślnie: 9999999999)" type="string" required="false"/>
+		<named name="file" helpstring="plik XML faktury (domyślnie: nowa, fikcyjna faktura)" type="string" required="false"/>
+		<example>Przykład: cscript offline-qr.wsf /file:"C:\Faktury\FV1.xml"</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/dates.js"/>
+	<script language="JScript" src="lib/xml.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var offlineFolder = ensureFolder(fso.BuildPath(dataFolder, "offline")); // faktury i obrazy z kodami QR
+var nip = argument("nip", "9999999999");
+var exitCode = 0;
+var ksef = null;
+
+try {
+	// Przedrostek "Local:" oznacza, że program wykonuje tylko polecenia lokalne i nie łączy się z KSeF.
+	// Środowisko (TEST) trzeba jednak podać, bo zależy od niego adres w linkach.
+	ksef = new KsefServices(argument("services"), "Local:TEST", dataFolder);
+
+	// Krok 1: certyfikat do podpisania linku.
+	// To inny certyfikat niż ten do uwierzytelnienia! W środowisku PROD trzeba go wcześniej uzyskać z KSeF, jako typ "Offline".
+	// Tutaj wystarczy testowy, ale KSeF go nie zna, więc strona otwarta z drugiego kodu QR go nie potwierdzi.
+	var sealFile = fso.BuildPath(dataFolder, "seal-offline.pem");
+	if (!fso.FileExists(sealFile)) {
+		ksef.send("#CreateTestSeal", {
+			formalName: "Przykładowa Spółka",
+			nip: nip,
+			encryption: "ECDsa", // z tym kluczem podpis jest krótszy niż z RSA, więc kod QR jest mniej gęsty
+			saveTo: sealFile
+		});
+	}
+	var certificatePem = readFile(sealFile); // ten plik zawiera także klucz prywatny
+	var certificate = ksef.send("#GetCertificateProperties", { certificatePem: certificatePem });
+	WScript.Echo("Certyfikat " + certificate.serialNumber + " ważny do: " + certificate.validTo);
+
+	// Krok 2: plik XML faktury.
+	// UWAGA: linki zawierają skrót tego pliku. Po ich utworzeniu nie wolno w nim zmienić ani jednego znaku!
+	var file = argument("file");
+	if (file) file = fso.GetAbsolutePathName(file);
+	else {
+		var now = new Date();
+		var number = "JS-OFF-" + toLocalDate(now) + "-" + toTimeDigits(now);
+		file = fso.BuildPath(offlineFolder, number + ".xml");
+		createSampleInvoice(file, nip, number, now);
+	}
+	WScript.Echo("Faktura: " + file);
+	var imagePath = fso.BuildPath(offlineFolder, fso.GetBaseName(file)); // początek nazw plików z obrazami
+
+	// Krok 3: kod QR I, z linkiem do faktury. 
+	// Na wydruku umieść pod nim napis "OFFLINE" (zamiast numeru KSeF, którego jeszcze nie ma).
+	var qr = ksef.send("#GetInvoiceQrLink", {
+		invoiceFile: file,
+		saveToPng: imagePath + "-QR1.png" // opcjonalny: bez niego dostaniesz tylko tekst linku
+	});
+	WScript.Echo("Kod QR I:  " + qr.pathToPng);
+	WScript.Echo("  " + qr.linkUrl);
+
+	// Krok 4: kod QR II, który potwierdza tożsamość wystawcy. Link zawiera podpis złożony certyfikatem z kroku 1.
+	// Na wydruku umieść pod nim napis "CERTYFIKAT".
+	qr = ksef.send("#GetCertificateQrLink", {
+		invoiceFile: file,
+		certificatePem: certificatePem,
+		contextNip: nip, // konieczny, gdy w certyfikacie nie ma numeru NIP firmy (np. jest wystawiony na osobę)
+		saveToPng: imagePath + "-QR2.png"
+	});
+	WScript.Echo("Kod QR II: " + qr.pathToPng);
+	WScript.Echo("  " + qr.linkUrl);
+
+	// Krok 5: co dalej?
+	// Ten sam plik XML trzeba w wymaganym terminie wysłać do KSeF, tak jak w send-invoices.wsf, 
+	// ale z dodatkowym argumentem żądania SendOnlineSessionInvoice:  offlineMode: true
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>
