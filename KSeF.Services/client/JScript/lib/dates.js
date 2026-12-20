@@ -17,3 +17,17 @@ function daysAgo(days) {
 function twoDigits(number) {
 	return (number < 10 ? "0" : "") + number;
 }
+
+// Zwraca datę bez czasu (wg zegara komputera), np. "2026-12-20"
+// Argumenty:
+//	date:	obiekt Date
+function toLocalDate(date) {
+	return date.getFullYear() + "-" + twoDigits(date.getMonth() + 1) + "-" + twoDigits(date.getDate());
+}
+
+// Zwraca czas (wg zegara komputera) bez separatorów, np. "134500"
+// Argumenty:
+//	date:	obiekt Date
+function toTimeDigits(date) {
+	return twoDigits(date.getHours()) + twoDigits(date.getMinutes()) + twoDigits(date.getSeconds());
+}

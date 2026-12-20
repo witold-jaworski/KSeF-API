@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace KSeF.Services.Tests
 {
@@ -40,16 +41,63 @@ namespace KSeF.Services.Tests
 		[Fact]
 		public async Task ListInvoices()
 		{
-			//Refresh token jest ważny 7 dni. Uwierzytelnij się tylko wtedy, gdy go nie ma, albo zaraz wygaśnie:
-			if (!File.Exists(_tokenFile) || File.GetLastWriteTime(_tokenFile) < DateTime.Now.AddDays(-6))
-				await RunAsync("auth-certificate.wsf", "/nip:" + TestSettings.NIP);
-
+			await EnsureTokenAsync();
 			var output = await RunAsync("list-invoices.wsf", "/days:2", "/max:120"); //120: wymusza pobranie drugiej strony (o ile jest tyle faktur)
 			Assert.Contains("Liczba faktur:", output);
 		}
 
+		//Wysłanie dwóch nowych faktur, a potem powtórnie jednej z nich (KSeF ma ją odrzucić jako duplikat)
+		[Fact]
+		public async Task SendInvoices()
+		{
+			await EnsureTokenAsync();
+			var folder = Path.Combine(_dataFolder, "sent");
+			if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+
+			var output = await RunAsync("send-invoices.wsf", "/count:2");
+			var numbers = Regex.Matches(output, $@"Numer KSeF: ({TestSettings.NIP}-\S+)").Select(m => m.Groups[1].Value).ToArray();
+			Assert.Equal(2, numbers.Length);
+			Assert.Equal(2, Regex.Count(output, $"Link do kodu QR: https://.+/invoice/{TestSettings.NIP}/"));
+			var upo = File.ReadAllText(Assert.Single(Directory.GetFiles(folder, "UPO-*.xml")));
+			Assert.All(numbers, number => Assert.Contains(number, upo));
+
+			var file = Directory.GetFiles(folder, "JS-*-1.xml").Single();
+			output = await RunAsync("send-invoices.wsf", expectedCode: 1, "/file:" + file);
+			Assert.Contains("ODRZUCONA: 440", output);
+			Assert.Contains("Numer KSeF oryginału: " + numbers[0], output);
+		}
+
+		//Dwa kolejne pobrania: drugie ma zacząć od chwili, na której skończyło się pierwsze
+		[Fact]
+		public async Task DownloadInvoices()
+		{
+			await EnsureTokenAsync();
+			var folder = Path.Combine(_dataFolder, "received");
+			if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+			File.Delete(Path.Combine(_dataFolder, "receivedTo-Subject2.txt"));
+
+			var output = await RunAsync("download-invoices.wsf", "/subject:Subject2", "/days:0.1");
+			var count = int.Parse(Regex.Match(output, @"Liczba pobranych faktur: (\d+)").Groups[1].Value);
+			Assert.Equal(count, Directory.GetFiles(Path.Combine(folder, "Subject2"), "*.xml").Length);
+			var next = Regex.Match(output, @"Następnym razem zacznę od: (\S+)").Groups[1].Value;
+			Assert.NotEmpty(next);
+
+			output = await RunAsync("download-invoices.wsf", "/subject:Subject2");
+			Assert.Contains("Faktury zapisane w KSeF od: " + next, output);
+		}
+
+		//Refresh token jest ważny 7 dni. Uwierzytelnij się tylko wtedy, gdy go nie ma, albo zaraz wygaśnie
+		private static async Task EnsureTokenAsync()
+		{
+			if (!File.Exists(_tokenFile) || File.GetLastWriteTime(_tokenFile) < DateTime.Now.AddDays(-6))
+				await RunAsync("auth-certificate.wsf", "/nip:" + TestSettings.NIP);
+		}
+
 		//Wykonuje skrypt i sprawdza, czy zakończył się sukcesem (kodem 0). Zwraca teksty, które wyświetlił
-		private static async Task<string> RunAsync(string script, params string[] args)
+		private static Task<string> RunAsync(string script, params string[] args) => RunAsync(script, expectedCode: 0, args);
+
+		//Wykonuje skrypt i sprawdza, czy zakończył się podanym kodem. Zwraca teksty, które wyświetlił
+		private static async Task<string> RunAsync(string script, int expectedCode, params string[] args)
 		{
 			var start = new ProcessStartInfo("cscript.exe")
 			{
@@ -77,7 +125,7 @@ namespace KSeF.Services.Tests
 				process.Kill(entireProcessTree: true); //razem z KSeF.Services.exe, uruchomionym przez skrypt
 				throw new TimeoutException($"Script {script} not completed in {SCRIPT_TIMEOUT}");
 			}
-			Assert.True(process.ExitCode == 0, $"{script} failed with code {process.ExitCode}:\n{await output}{await errors}");
+			Assert.True(process.ExitCode == expectedCode, $"{script} ended with code {process.ExitCode}:\n{await output}{await errors}");
 			return await output;
 		}
 	}

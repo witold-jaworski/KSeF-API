@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wysłanie faktur sprzedaży do KSeF (sesja interaktywna) -->
+<job id="send-invoices">
+	<runtime>
+		<description>
+Wysyła faktury sprzedaży do środowiska TEST KSeF i pobiera ich urzędowe poświadczenie odbioru (UPO).
+Domyślnie tworzy fikcyjne faktury wg wzoru samples\invoice.xml.
+Korzysta z refresh tokena zapisanego przez skrypt auth-certificate.wsf.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="count" helpstring="ile fikcyjnych faktur utworzyć i wysłać (domyślnie: 2)" type="string" required="false"/>
+		<named name="file" helpstring="zamiast fikcyjnych faktur wyślij ten plik XML, bez żadnych zmian" type="string" required="false"/>
+		<example>Przykład: cscript send-invoices.wsf /count:3</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/dates.js"/>
+	<script language="JScript" src="lib/xml.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var sentFolder = ensureFolder(fso.BuildPath(dataFolder, "sent")); // wysłane faktury i UPO
+var exitCode = 0;
+var ksef = null;
+
+try {
+	var tokenFile = fso.BuildPath(dataFolder, "refreshToken.txt");
+	if (!fso.FileExists(tokenFile)) throw new Error("Brak refresh tokena. Najpierw uruchom skrypt auth-certificate.wsf");
+
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 1: uzyskanie tokena dostępowego (por. auth-refresh-token.wsf).
+	var accessToken = ksef.send("RefreshAccessToken", { refreshToken: readFile(tokenFile) }).accessToken.token;
+
+	// Krok 2: przygotowanie plików XML. 
+	var files = [];
+	if (argument("file")) files.push(fso.GetAbsolutePathName(argument("file")));
+	else {
+		// Sprzedawcą musi być firma, w imieniu której się uwierzytelniliśmy. Jej NIP jest zapisany w tokenie:
+		var nip = ksef.send("#GetTokenProperties", { accessToken: accessToken }).contextIdValue;
+		var now = new Date();
+		for (var i = 1; i <= Number(argument("count", 2)); i++) {
+			var number = "JS-" + toLocalDate(now) + "-" + toTimeDigits(now) + "-" + i; // musi być niepowtarzalny
+			var xml = loadInvoice(fso.BuildPath(scriptFolder(), "samples\\invoice.xml"));
+			setField(xml, "//fa:Podmiot1//fa:NIP", nip);
+			setField(xml, "//fa:DataWytworzeniaFa", toIsoDate(now));
+			setField(xml, "//fa:Fa/fa:P_1", toLocalDate(now)); // data wystawienia. Wcześniejsza niż dziś oznacza fakturę offline
+			setField(xml, "//fa:Fa/fa:P_2", number);
+			var file = fso.BuildPath(sentFolder, number + ".xml");
+			xml.save(file);
+			files.push(file);
+		}
+	}
+
+	// Krok 3: otwarcie sesji. Wszystkie faktury w jednej sesji muszą mieć tę samą strukturę.
+	var session = ksef.send("OpenOnlineSession", {
+		invoiceFormat: { systemCode: "FA (3)", schemaVersion: "1-0E", value: "FA" },
+		accessToken: accessToken
+	});
+	WScript.Echo("Otwarta sesja: " + session.referenceNumber);
+
+	// Krok 4: wysłanie faktur. KSeF.Services sam je szyfruje, kluczem z "encryption".
+	// KSeF tylko przyjmuje tu pliki. Sprawdza je później, więc brak błędu nie oznacza jeszcze, że faktura jest poprawna!
+	var sent = [];
+	for (var i = 0; i < files.length; i++) {
+		var result = ksef.send("SendOnlineSessionInvoice", {
+			invoiceFile: files[i],
+			referenceNumber: session.referenceNumber,
+			encryption: session.encryption,
+			accessToken: accessToken
+		});
+		sent.push(result.invoiceReferenceNumber); // pod tym numerem znajdziemy fakturę w kroku 7
+		WScript.Echo("Wysłana: " + fso.GetFileName(files[i]));
+	}
+
+	// Krok 5: zamknięcie sesji. Bez tego KSeF nie utworzy UPO.
+	ksef.send("CloseOnlineSession", { referenceNumber: session.referenceNumber, accessToken: accessToken });
+
+	// Krok 6: oczekiwanie, aż KSeF sprawdzi wszystkie faktury.
+	// Kody statusu: mniejsze od 200 - w toku, 200 - sukces, pozostałe - błąd.
+	var upoFile = fso.BuildPath(sentFolder, "UPO-" + session.referenceNumber + ".xml");
+	var status;
+	for (var i = 0; i < 120; i++) {
+		WScript.Sleep(1000);
+		status = ksef.send("GetSessionStatus", {
+			referenceNumber: session.referenceNumber,
+			saveUpoAs: upoFile, // ten plik powstanie, gdy status będzie równy 200
+			accessToken: accessToken
+		}).status;
+		if (status.code >= 200) break;
+	}
+	WScript.Echo("Status sesji: " + status.code + " (" + status.description + ")");
+	if (status.code < 200) throw new Error("KSeF nie zakończył jeszcze sprawdzania faktur. Zapytaj o stan tej sesji później.");
+	// Status 200 oznacza tylko zakończenie sesji: niektóre z faktur mogły być odrzucone. 
+	if (status.code == 200) WScript.Echo("UPO: " + upoFile);
+
+	// Krok 7: wynik dla każdej z faktur.
+	for (var i = 0; i < sent.length; i++) {
+		var invoice = ksef.send("GetSessionInvoice", {
+			referenceNumber: session.referenceNumber,
+			invoiceReferenceNumber: sent[i],
+			accessToken: accessToken
+		});
+		WScript.Echo("");
+		WScript.Echo(fso.GetFileName(files[i]));
+		if (invoice.status.code == 200) {
+			WScript.Echo("  Numer KSeF: " + invoice.ksefNumber);
+			// Link, który trzeba umieścić na wydruku faktury jako kod QR:
+			WScript.Echo("  Link do kodu QR: " + ksef.send("#GetInvoiceQrLink", { invoiceFile: files[i] }).linkUrl);
+		}
+		else {
+			exitCode = 1;
+			WScript.Echo("  ODRZUCONA: " + invoice.status.code + " (" + invoice.status.description + ")");
+			var details = invoice.status.details || []; // dokładny opis błędów
+			for (var j = 0; j < details.length; j++) WScript.Echo("  " + details[j]);
+			// Kod 440 oznacza, że ta faktura już jest w KSeF (np. gdy poprzednio program przerwał pracę po jej wysłaniu).
+			// To nie musi być błąd: KSeF podaje wtedy numer, który nadał jej za pierwszym razem.
+			if (invoice.status.code == 440) WScript.Echo("  Numer KSeF oryginału: " + invoice.status.extensions.originalKsefNumber);
+		}
+	}
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>

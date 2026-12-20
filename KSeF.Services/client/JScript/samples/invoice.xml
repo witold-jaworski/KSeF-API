@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wzór fikcyjnej faktury sprzedaży w strukturze FA(3), tylko z najważniejszymi polami.
+     Skrypt send-invoices.wsf wpisuje do kopii tego pliku: NIP sprzedawcy, numer i daty. -->
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-01-01T00:00:00Z</DataWytworzeniaFa>
+		<SystemInfo>KSeF.Services: przykład w JScript</SystemInfo>
+	</Naglowek>
+	<!-- Sprzedawca -->
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>9999999999</NIP>
+			<Nazwa>Przykładowa Spółka</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Żółta 1</AdresL1>
+			<AdresL2>00-001 Warszawa</AdresL2>
+		</Adres>
+	</Podmiot1>
+	<!-- Nabywca -->
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>1111111111</NIP>
+			<Nazwa>Fikcyjny Nabywca</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Polna 2</AdresL1>
+			<AdresL2>00-001 Warszawa</AdresL2>
+		</Adres>
+		<JST>2</JST><!-- 2: nabywca nie jest jednostką podrzędną samorządu -->
+		<GV>2</GV><!-- 2: nabywca nie jest członkiem grupy VAT -->
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-01-01</P_1><!-- data wystawienia -->
+		<P_2>numer faktury</P_2>
+		<P_13_1>100.00</P_13_1><!-- wartość netto w stawce podstawowej -->
+		<P_14_1>23.00</P_14_1><!-- VAT w stawce podstawowej -->
+		<P_15>123.00</P_15><!-- wartość brutto całej faktury -->
+		<Adnotacje><!-- żadna ze szczególnych sytuacji nie występuje -->
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Usługa testowa</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9A>100.00</P_9A>
+			<P_11>100.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+	</Fa>
+</Faktura>

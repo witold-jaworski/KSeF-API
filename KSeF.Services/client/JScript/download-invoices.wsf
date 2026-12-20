@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pobranie z KSeF plików XML nowych faktur (w paczkach) -->
+<job id="download-invoices">
+	<runtime>
+		<description>
+Pobiera ze środowiska TEST KSeF pliki XML faktur, które pojawiły się od poprzedniego uruchomienia tego skryptu.
+Korzysta z refresh tokena zapisanego przez skrypt auth-certificate.wsf.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="subject" helpstring="rola firmy na fakturze: Subject1 - sprzedawca, Subject2 - nabywca (domyślnie)" type="string" required="false"/>
+		<named name="days" helpstring="z ilu ostatnich dni pobrać faktury za pierwszym razem, np. 0.5 (domyślnie: 1)" type="string" required="false"/>
+		<example>Przykład: cscript download-invoices.wsf /subject:Subject2 /days:2</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/dates.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var subject = argument("subject", "Subject2");
+var invoiceFolder = ensureFolder(fso.BuildPath(dataFolder, "received\\" + subject));
+var exitCode = 0;
+var ksef = null;
+
+try {
+	var tokenFile = fso.BuildPath(dataFolder, "refreshToken.txt");
+	if (!fso.FileExists(tokenFile)) throw new Error("Brak refresh tokena. Najpierw uruchom skrypt auth-certificate.wsf");
+
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 1: uzyskanie tokena dostępowego (por. auth-refresh-token.wsf).
+	var accessToken = ksef.send("RefreshAccessToken", { refreshToken: readFile(tokenFile) }).accessToken.token;
+
+	// Krok 2: od kiedy pobierać? Od chwili zapisanej poprzednim razem (patrz krok 6). 
+	// Dla każdej roli (Subject1, Subject2...) trzeba ją pamiętać oddzielnie.
+	var stateFile = fso.BuildPath(dataFolder, "receivedTo-" + subject + ".txt");
+	var from = fso.FileExists(stateFile) ? readFile(stateFile) : toIsoDate(daysAgo(Number(argument("days", 1))));
+
+	var count = 0;
+	var status;
+	do {
+		WScript.Echo("Faktury zapisane w KSeF od: " + from);
+
+		// Krok 3: zlecenie przygotowania paczki.
+		// (Do samego przejrzenia listy faktur, bez plików XML, wystarczy ListSubjectInvoices - por. list-invoices.wsf)
+		var request = ksef.send("SubmitInvoicesRequest", {
+			filters: {
+				subjectType: subject,
+				dateRange: {
+					dateType: "PermanentStorage", // data zapisania w KSeF: tylko ona pozwala niczego nie pominąć
+					from: from,
+					restrictToPermanentStorageHwmDate: true // tylko okres, dla którego KSeF ma już komplet faktur
+				}
+			},
+			accessToken: accessToken
+		});
+
+		// Krok 4: oczekiwanie na przygotowanie paczki.
+		// Kody statusu: mniejsze od 200 - w toku, 200 - gotowa, pozostałe - błąd.
+		for (var i = 0; i < 120; i++) {
+			WScript.Sleep(1000);
+			status = ksef.send("GetInvoicesRequestStatus", { referenceNumber: request.referenceNumber, accessToken: accessToken });
+			if (status.status.code >= 200) break;
+		}
+		if (status.status.code != 200) throw new Error("Paczka nie jest gotowa. Status: " + status.status.code + " (" + status.status.description + ")");
+
+		// Krok 5: pobranie paczki. KSeF.Services sam ją odszyfrowuje i rozpakowuje.
+		// Nazwa każdego pliku to numer KSeF faktury. Pliki, które już są w folderze, pozostają bez zmian.
+		if (status["package"].invoiceCount > 0) { // ("package" to słowo zastrzeżone w JScript, więc nie można napisać status.package)
+			var invoices = ksef.send("DownloadInvoices", {
+				dstFolder: invoiceFolder,
+				encryption: request.encryption, // klucz z kroku 3
+				"package": status["package"]
+			}).invoices;
+			for (var i = 0; i < invoices.length; i++) {
+				var invoice = invoices[i];
+				WScript.Echo("  " + invoice.ksefNumber + "  " + invoice.invoiceNumber + "  " + invoice.grossAmount + " " + invoice.currency);
+			}
+			count += invoices.length;
+		}
+
+		// Krok 6: zapamiętanie, od kiedy pobierać następnym razem. Dopiero teraz, gdy pliki są już na dysku!
+		//	isTruncated == true:	faktur było więcej, niż mieści paczka (10 000). Następną zacznij od daty ostatniej z nich.
+		//	isTruncated == false:	mamy wszystko do chwili permanentStorageHwmDate.
+		// Faktura z samej granicy okresów może się powtórzyć. Rozpoznasz ją po numerze KSeF.
+		from = (status["package"].isTruncated ? status["package"].lastPermanentStorageDate : status["package"].permanentStorageHwmDate) || from;
+		writeFile(stateFile, from);
+	} while (status["package"].isTruncated);
+
+	WScript.Echo("Liczba pobranych faktur: " + count + " (folder " + invoiceFolder + ")");
+	WScript.Echo("Następnym razem zacznę od: " + from);
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>
