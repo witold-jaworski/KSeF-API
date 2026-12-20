@@ -32,7 +32,7 @@ namespace KSeF.Services.Api.Local
 			1. Należy podać ALBO nip, albo pesel
 			2. Jeżeli CommonName nie została podana, jest w nią wpisywane "Name" "Surname" 
 			3. W encryptin można podać albo "Rsa" albo "ECDsa"
-			1. Rozszerzenie pliku "saveTo" określa żądany format certyfikatu. Dopuszczalne są tylko dwa: ".pem" i ".pfx"
+			1. Rozszerzenie pliku "saveTo" określa żądany format certyfikatu. Dopuszczalne są: ".pem" oraz ".pfx" lub ".p12"
 		*/
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)

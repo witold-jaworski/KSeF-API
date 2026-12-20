@@ -31,7 +31,7 @@ namespace KSeF.Services.Api.Local
 			1. Nip musi być polski, nawet jeżeli kraj przedsiębiorstwa jest inny niż Polska (są takie przypadki).
 			2. Jeżeli CommonName nie została podana, jest w nią wpisywane FormalName
 			3. W encryption można podać albo "Rsa" albo "ECDsa"
-			1. Rozszerzenie pliku "saveTo" określa żądany format certyfikatu. Dopuszczalne są tylko dwa: ".pem" i ".pfx"
+			1. Rozszerzenie pliku "saveTo" określa żądany format certyfikatu. Dopuszczalne są: ".pem" oraz ".pfx" lub ".p12"
 		*/
 
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)

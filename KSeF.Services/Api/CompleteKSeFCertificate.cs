@@ -38,7 +38,7 @@ namespace KSeF.Services.Api
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
 			_input = ParseInput<InputData>(data);
-			if(_input.SaveTo != null) _input.SaveTo = ValidateForOutput(_input.SaveTo);
+			if(_input.SaveTo != null) _input.SaveTo = ValidateForOutput(_input.SaveTo, "saveTo");
 			return Task.CompletedTask;
 		}
 
@@ -73,6 +73,7 @@ namespace KSeF.Services.Api
 						File.WriteAllText(_input.SaveTo, _output.CertificatePem); 
 						break;
 					case ".pfx":
+					case ".p12":
 						File.WriteAllBytes(_input.SaveTo, cert.Export(X509ContentType.Pfx)); //Hasło do klucza: puste
 						break;
 					default:

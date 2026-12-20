@@ -17,7 +17,7 @@ namespace KSeF.Services.Api.Local
 		//Struktura danych wejściowych (w JSON pierwsze litery nazw pól mają być małe):
 		protected class InputData
 		{
-			public string? CertificateFile { get; set; } //ścieżka do pliku certyfikatu (*.pem)
+			public string? CertificateFile { get; set; } //ścieżka do pliku certyfikatu (*.pem, *.crt, *.pfx, *.p12)
 			public string? CertificatePem { get; set; } //tekst certyfikatu PEM ("-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----")
 			public string? PrivateKeyFile { get; set; } //ścieżka do pliku z kluczem prywatnym (*.pem)
 			public string? PrivateKeyPem { get; set; } //tekst certyfikatu PEM ("-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----")
@@ -63,10 +63,9 @@ namespace KSeF.Services.Api.Local
 
 				cert = ext switch
 				{
-					".pem" or ".crt" => base.LoadCertificate(_input.CertificateFile, null,
-																		_input.PrivateKeyFile, _input.PrivateKeyPem, pwd: _input.Password ?? ""),
-					 ".p12" or ".pfx" => X509CertificateLoader.LoadPkcs12FromFile(_input.CertificateFile,_input.Password, 
-																							   X509KeyStorageFlags.Exportable),  //flaga konieczna do wydobycia klucza prywatnego!
+					".pem" or ".crt" or ".p12" or ".pfx" => base.LoadCertificate(_input.CertificateFile, null,
+																		_input.PrivateKeyFile, _input.PrivateKeyPem, pwd: _input.Password ?? "",
+																		exportable: true),  //flaga konieczna do wydobycia klucza prywatnego z plików PFX!
 					_ => throw new ArgumentException($"Cannot load certificate from a '*{ext}' file", "certificateFile"),
 				};
 			}

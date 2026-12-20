@@ -22,7 +22,7 @@ namespace KSeF.Services.Api.Local
 		{
 			public string? SrcFile { get; set; } //ścieżka do pliku XML do podpisania (może być względna)
 			public string? XmlContent { get; set; } //treść (XML) do podpisania
-			public string? CertificateFile { get; set; } //ścieżka do pliku certyfikatu (*.pem lub *.pfx)
+			public string? CertificateFile { get; set; } //ścieżka do pliku certyfikatu (*.pem lub *.pfx, *.p12)
 			public string? CertificatePem { get; set; } //tekst certyfikatu PEM ("-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----")
 			public string? PrivateKeyFile { get; set; } //ścieżka do pliku z kluczem prywatnym (*.pem)
 			public string? PrivateKeyPem { get; set; } //tekst certyfikatu PEM ("-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----")
@@ -91,7 +91,7 @@ namespace KSeF.Services.Api.Local
 				_input.certificate = LoadCertificate(inp.CertificateFile, inp.CertificatePem,
 																					inp.PrivateKeyFile, inp.PrivateKeyPem,pwd:inp.Password??"");
 
-			if (inp.DstFile != null) _output.SignedFile = ValidateForOutput(inp.DstFile);
+			if (inp.DstFile != null) _output.SignedFile = ValidateForOutput(inp.DstFile, "dstFile");
 
 			return Task.CompletedTask;
 		}

@@ -100,6 +100,7 @@ namespace KSeF.Services.Api.Local
 					File.WriteAllText(_input.saveTo, cert.ExportCertificatePem() + '\n' + pemKey); //znaki nowej linii w obydwu stringach to "\n"
 					break;
 				case ".pfx":
+				case ".p12":
 					File.WriteAllBytes(_input.saveTo, cert.Export(X509ContentType.Pfx)); //Hasło do klucza: puste
 					break;
 				default:

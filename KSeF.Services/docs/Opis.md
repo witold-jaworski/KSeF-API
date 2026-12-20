@@ -913,7 +913,7 @@ ARGUMENTY:
 * *encryption*  
   typ zastosowanego klucza. Domyślnie to "RSA", ale możesz też wpisać "ECDsa" (tzw. "klucz eliptyczny"). Wpisuj te symbole zachowując podaną tu konwencję dużych i małych liter!
 * *saveTo*  <= zawsze \
-  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "*../certs/seal.pem*". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są dwa: ".pem" lub ".pfx". Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
+  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "*../certs/seal.pem*". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są: ".pem" oraz ".pfx" lub ".p12" (to ten sam format). Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
 
 Przykład:
 
@@ -983,7 +983,7 @@ ARGUMENTY:
 * *encryption*  
   typ zastosowanego klucza. Domyślnie to "RSA", ale możesz też wpisać "ECDsa" (tzw. "klucz eliptyczny"). Wpisuj te symbole zachowując podaną tu konwencję dużych i małych liter!
 * *saveTo*  <= zawsze
-  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "../certs/signature.pem". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są dwa: ".pem" lub ".pfx". Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
+  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "../certs/signature.pem". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są: ".pem" oraz ".pfx" lub ".p12" (to ten sam format). Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
 
 Przykład:
 
@@ -1290,7 +1290,7 @@ ARGUMENTY:
 Należy podać **jeden** z wymienionych poniżej opcjonalnych argumentów:
 
 * _certificateFile_ \
-ścieżka do pliku z certyfikatem w formacie PEM lub PFX.
+ścieżka do pliku z certyfikatem w formacie PEM lub PFX (rozszerzenia ".pfx" i ".p12", wielkość liter nie ma znaczenia).
 
 * _certificatePem_ \
 tekst certyfikatu PEM:
@@ -1708,7 +1708,7 @@ Tekst XML, który ma być podpisany
 * _dstFile_ \
 ścieżka do wynikowego (podpisanego) pliku _*.xml_. Jeżeli taki plik już istnieje - będzie nadpisany.
 * _certificateFile_ \
-ścieżka do pliku z certyfikatem w formacie PEM lub PFX.
+ścieżka do pliku z certyfikatem w formacie PEM lub PFX (rozszerzenia ".pfx" i ".p12", wielkość liter nie ma znaczenia).
 * _certificatePem_ \
 tekst certyfikatu PEM:
 ```
@@ -3144,7 +3144,7 @@ klucz prywatny, enkodowany w Base64 (otrzymany od [CreateKsefCsr](#createksefcsr
   typ dostarczonego klucza.  "RSA" lub "ECDsa". Wpisuj te symbole zachowując podaną tu konwencję dużych i małych liter!
 
 * *saveTo* \
-  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "*../certs/seal.pem*". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są dwa: ".pem" lub ".pfx". Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
+  ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "*../certs/seal.pem*". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są: ".pem" oraz ".pfx" lub ".p12" (to ten sam format). Jeżeli podasz jakikolwiek inny, program zapisze wynik do pliku *\*.pem*.
 
 * _accessToken_ <= zawsze \
 Aktualny token dostępowy.
@@ -3297,6 +3297,9 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
 * Zamknięcie potoku diagnostycznego *.sta* przez Klienta nie kończy już działania programu. Wyłącza tylko raportowanie jego stanu.
 * Zakończenie programu z powodu utraty połączenia z Klientem (a nie polecenia [END](#end)) jest odnotowywane w dzienniku jako "Abnormal termination". Klient ma teraz 60 sekund na otwarcie potoku *.in* po otwarciu *.out*: potem program sam się zamyka, zamiast czekać w nieskończoność.
+* Certyfikaty z plików PFX są rozpoznawane także po rozszerzeniach ".p12" i pisanych wielkimi literami (np. ".PFX"). Przed użyciem program sprawdza teraz ich ważność, tak jak w przypadku certyfikatów PEM, a względną ścieżkę do pliku rozwija od folderu programu.
+* [#CertificateToPem](#certificatetopem) odrzuca nieważne certyfikaty niezależnie od ich formatu (dotychczas przekształcał wygasłe certyfikaty z plików PFX). [#CreateTestSeal](#createtestseal), [#CreateTestSignature](#createtestsignature) i [CompleteKsefCertificate](#completeksefcertificate) potrafią zapisać certyfikat w pliku ".p12".
+* Poprawione komunikaty o nieistniejących plikach i folderach oraz o brakujących polach: zawierają teraz nazwę pola, którego dotyczą.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem i odświeżanie tokena dostępowego.
 

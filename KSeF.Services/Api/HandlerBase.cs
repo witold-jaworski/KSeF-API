@@ -124,22 +124,45 @@ namespace KSeF.Services.Api
 		//Ładuje certyfikat, który może być podany na różne sposoby (plik/string PEM),
 		//w "jednym kawałku" albo z wydzielonym kluczem prywatnym.
 		//Argumenty:
-		//	certFile:		ścieżka do pliku z certyfikatem (PEM lub PFX)
+		//	certFile:		ścieżka do pliku z certyfikatem (PEM lub PFX/P12)
 		//	certPem:		tekst certyfikatu PEM
 		//	pkeyFile:		ścieżka do pliku z kluczem prywatnym (PEM)
 		//	pkeyPem:		tekst klucza prywatnego (PEM)
 		//	forReviewOnly:	nie zgłaszaj wyjątków, np. gdy certyfikat jest przeterminowany - otwieramy go tylko w celu sprawdzenia.
 		//  pwd:			hasło do klucza prywatnego (jeżeli jest zaszyfrowany)
+		//	exportable:		czy klucz prywatny z pliku PFX ma się dawać wyeksportować (z PEM można to zrobić zawsze)
 		//Argumenty można podawać na wiele sposobów, np. plik z certyfikatem i tekst klucza prywatnego (o ile nie ma go w certyfikacie)
-		protected X509Certificate2 LoadCertificate(string? certFile, string? certPem, string? pkeyFile, string? pkeyPem, bool forReviewOnly = false, string pwd = "")
+		protected X509Certificate2 LoadCertificate(string? certFile, string? certPem, string? pkeyFile, string? pkeyPem, bool forReviewOnly = false, string pwd = "", bool exportable = false)
 		{
-			//Czy to PFX?
-			if (certFile != null && Path.GetExtension(certFile) == ".pfx")	return X509CertificateLoader.LoadPkcs12FromFile(certFile, pwd == "" ? null : pwd);
+			X509Certificate2 result;
 
-			//Nie, w takim razie przyjmuję, że to PEM:
+			if (certFile != null && Path.GetExtension(certFile).ToLower() is ".pfx" or ".p12")
+				result = X509CertificateLoader.LoadPkcs12FromFile(ValidateForInput(certFile, "certificateFile"), pwd == "" ? null : pwd,
+																	exportable ? X509KeyStorageFlags.Exportable : X509KeyStorageFlags.DefaultKeySet);
+			else //przyjmuję, że to PEM:
+			{
+				var pem = LoadPemCertificate(certFile, certPem, pkeyFile, pkeyPem, pwd);
+				if (pem.HasPrivateKey == false) return pem; //Cóż, zwróć certyfikat bez klucza
+				result = pem;
+			}
+
+			//Parę szczegółów do logu:
+			Logger.LogDebug("Loaded certificate:\n\tSerial number:\t{SN}\n\tValid from:\t{validFrom}\n\tValid to:\t{validTo}",
+														result.SerialNumber, result.NotBefore.ToString("yyyy-MM-dd"), result.NotAfter.ToString("yyyy-MM-dd"));
+			if (forReviewOnly == false)
+			{//Sprawdź od razu, czy certyfikat jest ważny:
+				if (result.NotBefore > DateTime.Now) throw new InvalidDataException($"Certificate is not valid (it starts from {result.NotBefore:yyyy-MM-dd})");
+				if (result.NotAfter < DateTime.Now) throw new InvalidDataException($"Certificate is not valid (it expired on {result.NotAfter:yyyy-MM-dd})");
+			}
+			return result;
+		}
+
+		//Pomocnicza dla LoadCertificate(): ładuje certyfikat w formacie PEM (argumenty - jak w LoadCertificate)
+		//Gdy nie znajdzie klucza prywatnego - zwraca sam certyfikat
+		private static X509Certificate2 LoadPemCertificate(string? certFile, string? certPem, string? pkeyFile, string? pkeyPem, string pwd)
+		{
 			string certText;
 			string? pkeyText = null;
-			X509Certificate2 result;
 
 			if (certFile != null) certText = File.ReadAllText(ValidateForInput(certFile, "certificateFile"));
 			else if (certPem != null) certText = certPem;
@@ -154,24 +177,13 @@ namespace KSeF.Services.Api
 				pkeyText = certText.GetPemSection(PemSection.PRIVATE_KEY);
 			}
 
-			if (pkeyText == null) return X509Certificate2.CreateFromPem(certText); //Cóż, zwróć certyfikat bez klucza 
+			if (pkeyText == null) return X509Certificate2.CreateFromPem(certText);
 
 			//OK, mamy i certyfikat, i klucz:
 			if (pwd.Length == 0)
-				result = X509Certificate2.CreateFromPem(certText, pkeyText);
+				return X509Certificate2.CreateFromPem(certText, pkeyText);
 			else
-				result = X509Certificate2.CreateFromEncryptedPem(certText, pkeyText, pwd); //Zgłosi wyjątek, gdy hasło się nie zgadza
-
-
-				//Parę szczegółów do logu:
-				Logger.LogDebug("Loaded certificate:\n\tSerial number:\t{SN}\n\tValid from:\t{validFrom}\n\tValid to:\t{validTo}",
-															result.SerialNumber, result.NotBefore.ToString("yyyy-MM-dd"), result.NotAfter.ToString("yyyy-MM-dd"));
-			if (forReviewOnly == false)
-			{//Sprawdź od razu, czy certyfikat jest ważny:
-				if (result.NotBefore > DateTime.Now) throw new InvalidDataException($"Certificate is not valid (it starts from {result.NotBefore:yyyy-MM-dd})");
-				if (result.NotAfter < DateTime.Now) throw new InvalidDataException($"Certificate is not valid (it expired on {result.NotAfter:yyyy-MM-dd})");
-			}
-			return result;
+				return X509Certificate2.CreateFromEncryptedPem(certText, pkeyText, pwd); //Zgłosi wyjątek, gdy hasło się nie zgadza
 		}
 
 		//Zwraca tekst XML (niepodpisanego) żądania uwierzytelnienia KSeF
@@ -220,19 +232,25 @@ namespace KSeF.Services.Api
 			var fullPath = Program.FullPath(path);
 			var dir = Path.GetDirectoryName(fullPath);
 			if (Path.Exists(dir) == false)
-				throw new DirectoryNotFoundException($"Directory{fieldName ?? $" specified in '{fieldName}' field"} does not exists\n('{dir}')");
+				throw new DirectoryNotFoundException($"Directory{SpecifiedIn(fieldName)} does not exist\n('{dir}')");
 			return fullPath;
 		}
 
-		//Zwraca pełną ścieżkę do jakiegoś pliku wejściowego
+		//Pomocnicza: wstawka do komunikatów o błędzie, wskazująca pole z niepoprawną ścieżką (pusta, gdy nie podano nazwy tego pola)
+		private static string SpecifiedIn(string? fieldName)
+		{
+			return fieldName == null ? "" : $" specified in '{fieldName}' field";
+		}
+
+		//Zwraca pełną ścieżkę do jakiegoś pliku (lub folderu) wejściowego
 		//rozwija ewentualną ścieżkę względną w bezwzględną, sprawdza czy istnieje wskazany plik.
 		//fieldName to nazwa sprawdzanego pola. Możesz ją podać, gdy chcesz, aby pojawiała się w komunikacie o błędzie.
 		protected static string ValidateForInput(string? path, string? fieldName = null)
 		{
-			if (path == null) throw new ArgumentNullException($"Missing required field{fieldName ?? $" '{fieldName}'"}");
+			if (path == null) throw new ArgumentNullException(null, fieldName == null ? "Missing required field" : $"Missing required field '{fieldName}'");
 			var fullPath = Program.FullPath(path);
 			if (Path.Exists(fullPath) == false)
-				throw new FileNotFoundException($"File {fieldName ?? $" specified in '{fieldName}' field"} does not exists\n('{fullPath}')");
+				throw new FileNotFoundException($"File or folder{SpecifiedIn(fieldName)} does not exist\n('{fullPath}')");
 			return fullPath;
 		}
 

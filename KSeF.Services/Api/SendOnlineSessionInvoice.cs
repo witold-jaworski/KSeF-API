@@ -54,7 +54,7 @@ namespace KSeF.Services.Api
 			_params.AccessToken = inp.AccessToken;
 			_params.ReferenceNumber = inp.ReferenceNumber;
 
-			var invoice = File.ReadAllBytes(ValidateForInput(inp.InvoiceFile));
+			var invoice = File.ReadAllBytes(ValidateForInput(inp.InvoiceFile, "invoiceFile"));
 			var key = Convert.FromBase64String(inp.Encryption.Base64Key);
 			var iv = Convert.FromBase64String(inp.Encryption.Base64Mix);
 			var crSvc = Scope.GetRequiredService<ICryptographyService>();

@@ -45,7 +45,7 @@ namespace KSeF.Services.Api
 		{
 			_input = ParseInput<InputData>(data);
 
-			_input.DstFolder = ValidateForInput(_input.DstFolder, "fieldName"); //ForInput, bo ten folder musi istnieć
+			_input.DstFolder = ValidateForInput(_input.DstFolder, "dstFolder"); //ForInput, bo ten folder musi istnieć
 			_output.IsTruncated = _input.Package.IsTruncated;
 
 			return Task.CompletedTask;
