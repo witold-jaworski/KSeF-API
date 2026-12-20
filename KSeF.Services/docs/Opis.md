@@ -518,6 +518,7 @@ Po wywołaniu polecenia **END** Klient może odczekać chwilkę (np. pół sekun
 
   > [!IMPORTANT]
   Jeżeli masz otwarty potok *.sta*, to tuż przed wysłaniem polecenia END odczytaj z niego linię (np. funkcją *ReadLine*). (Potok *.sta* zawsze zawiera tylko jedną linię). Jeżeli o tym zapomnisz, w logu programu zobaczysz komunikat o błędzie "broken pipe" podczas kończenia działania aplikacji.
+  Możesz też zamknąć potok *.sta* wcześniej, w dowolnej chwili. Program będzie działał dalej, ale przestanie raportować swój stan, a ponowne otwarcie tego potoku nie będzie już możliwe.
 ## Polecenia lokalne
 Polecenia dostępne w trybie offline (*TargetUrl*=**Local[:symbol]**), nie wymagające połączenia z siecią. Symbol tego trybu to np. *Local:TEST* dla środowiska testowego, albo *Local:PROD* dla generowania kodów QR faktur wystawionych w trybie offline.
 
@@ -1221,9 +1222,6 @@ tekst certyfikatu PEM:
 ```
 * _password_ \
 ewentualne hasło do zaszyfrowania klucza prywatnego PEM.
-
-* _certificateFile_ \
-ścieżka do pliku z certyfikatem w formacie PEM.
 
 * *saveTo*  \
   ścieżka do pliku, w którym ma zostać zapisany utworzony certyfikat wraz z kluczem prywatnym. Na przykład: "*../certs/seal.pem*". Rozszerzenie nazwy pliku określa format, w którym certyfikat ma być zapisany. Możliwe są: ".crt", ".pem" lub ".pfx" i ".p12". Jeżeli pominiesz ten argument, żądanie zwróci certyfikatu w postaci tekstu PEM, po ewentualnym zaszyfrowaniu klucza prywatnego (gdy _password_ będzie niepuste).
@@ -3289,7 +3287,9 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 2026-12-20
 * Dzienniki programu: hasła i klucze (pola _password_, _pwd_, _privateKeyPem_, _base64Key_, _cipherKey_) są teraz ukrywane w całości, a token _authToken_ - maskowany tak jak pozostałe tokeny. Maskowanie działa także dla niepoprawnych tekstów JSON oraz dla odpowiedzi serwera w formacie _application/problem+json_.
 * Komunikaty o błędach w danych wejściowych (niepoprawny JSON) nie zawierają już tekstu otrzymanych danych, tylko opis i miejsce błędu.
-* Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_.
+* Uzupełnienia tego opisu: oddzielne foldery _--CertsFolder_ dla każdego środowiska KSeF, poprawione domyślne wartości _EOLReplacements_, poprawione nazwy pól w [SubmitXadesAuthRequest](#submitxadesauthrequest).
+* Zamknięcie potoku diagnostycznego *.sta* przez Klienta nie kończy już działania programu. Wyłącza tylko raportowanie jego stanu.
+* [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
 
 ## wersja 1.0.0.4
 2026-12-09

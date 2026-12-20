@@ -40,7 +40,16 @@ namespace KSeF.Services
 				DateTime stamp = DateTime.Now; //czas wysłania tej informacji do potoku
 				string status = Program.State.AsString();
 				status += " was at " + stamp.ToString("yyyy-MM-dd HH:mm:ss.fff");
-				await _stream.WriteLineAsync(new StringBuilder(status), stopToken); //await skończy się, gdy Klient odczyta wpisany status
+				try
+				{
+					await _stream.WriteLineAsync(new StringBuilder(status), stopToken); //await skończy się, gdy Klient odczyta wpisany status
+				}
+				catch (IOException ex) //Klient zamknął swój koniec potoku. Ma do tego prawo, a nieobsłużony wyjątek zatrzymałby cały program
+				{
+					_logger.LogInformation("Client has closed the diagnostic pipe ({Message}). Status reporting is turned off", ex.Message);
+					CloseBrokenStream();
+					return; //Kończymy tylko ten serwis - Worker działa dalej
+				}
 				_logger.LogTrace("Client has read status line: {status}", status); 
 				DateTime cur = DateTime.Now; //To dokładny czas odczytania stanu przez Klienta
 				TimeSpan diff = stamp + wait - cur; //ile pozostało czasu do wymaganego kolejnego wysłania?
@@ -49,6 +58,14 @@ namespace KSeF.Services
 
 			//tu dojdziesz tylko przy szczęśliwym zbiegu okoliczności
 
+		}
+
+		//Zwalnia potok, którego drugi koniec jest już zamknięty
+		private void CloseBrokenStream()
+		{
+			try { _stream.Dispose(); }
+			catch (IOException) { } //Dispose() próbuje jeszcze wysłać zawartość bufora, ale nie ma już do kogo
+			finally { _stream = StreamWriter.Null; } //StopAsync() nie będzie miało już nic do zamknięcia
 		}
 
 		public override async Task StopAsync(CancellationToken stopToken)

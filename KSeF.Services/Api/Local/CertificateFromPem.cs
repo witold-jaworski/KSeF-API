@@ -59,9 +59,10 @@ namespace KSeF.Services.Api.Local
 		public override Task PrepareInputAsync(string data, CancellationToken stopToken)
 		{
 			var inp = ParseInput<InputData>(data);
+			_params.password = string.IsNullOrEmpty(inp.Password) ? null : inp.Password; //Pusty tekst oznacza brak hasła
+			_params.cert = LoadCertificate(null, inp.CertificatePem, null, null);
 			if (inp.SaveTo != null)
 			{
-				_params.password = inp.Password;
 				_params.path = ValidateForOutput(inp.SaveTo, "saveTo");
 				_params.ext = Path.GetExtension(inp.SaveTo).ToLower();
 				if (inp.PrivateKeyFile != null)
@@ -72,7 +73,6 @@ namespace KSeF.Services.Api.Local
 				{	//dla certyfikatów w plikach *.crt klucz prywatny jest w pliku o takiej samej nazwie, ale z rozszerzeniem *.key
 					_params.keyPath = Path.Combine(Path.GetDirectoryName(_params.path) ?? "", Path.GetFileNameWithoutExtension(_params.path) + ".key" );
 				}
-				_params.cert = LoadCertificate(null, inp.CertificatePem,null,null);
 			}
 			return Task.CompletedTask;
 		}
@@ -130,9 +130,9 @@ namespace KSeF.Services.Api.Local
 						}
 					}
 
-					if (_params.path == null) //to gdy ext = "". Liczę sie z tym, że w wyniku nieoczekiwanych danych pkey może być null
+					if (_params.path == null) //to gdy ext = "". Klucz prywatny jest już dołączony do <pem>
 					{
-						_output.CertificatePem = pem + (pkey == null ? "" : '\n'+pkey);
+						_output.CertificatePem = pem;
 					}
 					else //Podano ścieżkę do zapisania certyfikatu
 					{	
