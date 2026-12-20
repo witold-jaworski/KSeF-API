@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Wersje pakietów - takie same, jak w testach biblioteki MF (KSeF.Client.Tests.Core) -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Testy uruchamiają gotowy plik KSeF.Services.exe, więc ten projekt ma być tylko wcześniej skompilowany (bez dołączania jego *.dll) -->
+  <ItemGroup>
+    <ProjectReference Include="..\KSeF.Services\KSeF.Services.csproj" ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <!-- Ścieżki przekazywane do kodu testów (por. TestSettings.cs) -->
+  <ItemGroup>
+    <AssemblyMetadata Include="ServicesFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\bin\$(Configuration)\$(TargetFramework)" />
+    <AssemblyMetadata Include="DataFolder" Value="$(MSBuildProjectDirectory)\data" />
+  </ItemGroup>
+
+</Project>

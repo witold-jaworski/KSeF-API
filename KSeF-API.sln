@@ -14,6 +14,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KSeF.Client.Core", "..\ksef-client-csharp\KSeF.Client.Core\KSeF.Client.Core.csproj", "{D9D4AD61-7285-8325-7EA5-A642FAA3EFB6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KSeF.Services.Tests", "KSeF.Services.Tests\KSeF.Services.Tests.csproj", "{2868337B-302B-4172-B39E-39455133FA6A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{D9D4AD61-7285-8325-7EA5-A642FAA3EFB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D9D4AD61-7285-8325-7EA5-A642FAA3EFB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D9D4AD61-7285-8325-7EA5-A642FAA3EFB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2868337B-302B-4172-B39E-39455133FA6A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2868337B-302B-4172-B39E-39455133FA6A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2868337B-302B-4172-B39E-39455133FA6A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2868337B-302B-4172-B39E-39455133FA6A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

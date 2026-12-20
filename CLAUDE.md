@@ -18,7 +18,9 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 
 ## Budowanie i testowanie
 - Kompilacja: `dotnet build` w folderze `KSeF.Services`.
-- Wywołania KSeF wymagają uwierzytelnienia, więc Claude ich nie uruchamia. Sprawdzaj kompilację i logikę lokalnie (np. w programie testowym w scratchpadzie), a testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
+- Wywołania KSeF wolno uruchamiać tylko przez projekt `KSeF.Services.Tests` (`dotnet test KSeF.Services.Tests`): wyłącznie środowisko TEST, kontekst NIP 9999999999. Opis: `KSeF.Services.Tests/README.md`.
+- Poza tymi testami Claude nie uruchamia wywołań KSeF. Testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
+- Folder `KSeF.Services.Tests/data` zawiera klucz prywatny i tokeny (ignorowany przez Git) – nie pokazuj ich zawartości.
 
 ## Dokumentacja i konwencje
 - Komentarze w kodzie i dokumentacja – po polsku.
