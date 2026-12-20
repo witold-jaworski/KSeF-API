@@ -300,8 +300,9 @@ namespace KSeF.Services.Api
 				if (pwd.Length < 8) pwd += pwd;
 				else pwd += pwd[^(16-pwd.Length)..];
 			}
-			pwd = pwd[^16..]; //baza dla iv to ostatnie 16 znaków hasła
-			var iv = Encoding.UTF8.GetBytes(pwd);
+			//Baza dla iv to ostatnie 16 bajtów hasła. (Bajtów, a nie znaków: np. polskie litery zajmują w UTF-8 po dwa bajty).
+			//UWAGA: zmiana tego algorytmu uniemożliwi odczytanie danych, które użytkownicy zaszyfrowali wcześniej!
+			var iv = Encoding.UTF8.GetBytes(pwd)[^16..];
 			return (key, iv);
 		}
 

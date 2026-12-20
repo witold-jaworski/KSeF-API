@@ -3317,6 +3317,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * [#CertificateToPem](#certificatetopem) odrzuca nieważne certyfikaty niezależnie od ich formatu (dotychczas przekształcał wygasłe certyfikaty z plików PFX). [#CreateTestSeal](#createtestseal), [#CreateTestSignature](#createtestsignature) i [CompleteKsefCertificate](#completeksefcertificate) potrafią zapisać certyfikat w pliku ".p12".
 * Poprawione komunikaty o nieistniejących plikach i folderach oraz o brakujących polach: zawierają teraz nazwę pola, którego dotyczą.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
+* [#EncodeData](#encodedata), [#DecodeData](#decodedata): hasło (_pwd_) może teraz zawierać polskie znaki w dowolnym miejscu (dotychczas powodowały błąd, gdy były wśród ostatnich 16 znaków). Dane zaszyfrowane wcześniej można nadal odczytać.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego i pobieranie listy faktur.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
 

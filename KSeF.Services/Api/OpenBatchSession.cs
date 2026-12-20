@@ -38,7 +38,6 @@ namespace KSeF.Services.Api
 			public string AccessToken { get; set; } = "";
 		}
 		//----------------------		
-		protected const int MAX_FILES = 10000; //max. liczba plików w paczce
 		protected const int MAX_PART_SIZE = 100 * 1024 * 1024; // max. rozmiar pojedynczej części paczki: 100 MB
 
 		protected Params _params = new();
