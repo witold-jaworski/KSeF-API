@@ -13,6 +13,7 @@ namespace KSeF.Services.Tests
 	{
 		private static readonly TimeSpan SCRIPT_TIMEOUT = TimeSpan.FromMinutes(3);
 		private static readonly string _dataFolder = Path.Combine(TestSettings.DataFolder, "jscript");
+		private static readonly string _tokenFile = Path.Combine(_dataFolder, "refreshToken.txt"); //zapisuje go auth-certificate.wsf
 		//cscript.exe pisze w stronie kodowej konsoli (np. 852). Jego opcja //U (Unicode) nie działa, gdy wyjście jest przekierowane
 		private static readonly Encoding _consoleEncoding = 
 			CodePagesEncodingProvider.Instance.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage) ?? Encoding.UTF8;
@@ -23,12 +24,11 @@ namespace KSeF.Services.Tests
 		{
 			Directory.CreateDirectory(_dataFolder);
 			var sealFile = Path.Combine(_dataFolder, "seal.pem");
-			var tokenFile = Path.Combine(_dataFolder, "refreshToken.txt");
-			File.Delete(tokenFile); //aby mieć pewność, że zapisał go ten przebieg
+			File.Delete(_tokenFile); //aby mieć pewność, że zapisał go ten przebieg
 			File.Delete(sealFile);  //skrypt nie sprawdza ważności certyfikatu, więc za każdym razem tworzy go od nowa
 
 			await RunAsync("auth-certificate.wsf", "/nip:" + TestSettings.NIP);
-			Assert.True(File.Exists(tokenFile));
+			Assert.True(File.Exists(_tokenFile));
 			//Czy polskie znaki dotarły do programu bez zniekształceń?
 			using (var certificate = X509Certificate2.CreateFromPem(File.ReadAllText(sealFile)))
 				Assert.Contains("Przykładowa Spółka", certificate.Subject);
@@ -36,8 +36,20 @@ namespace KSeF.Services.Tests
 			await RunAsync("auth-refresh-token.wsf");
 		}
 
-		//Wykonuje skrypt i sprawdza, czy zakończył się sukcesem (kodem 0)
-		private static async Task RunAsync(string script, params string[] args)
+		//Lista faktur, z użyciem zapisanego refresh tokena
+		[Fact]
+		public async Task ListInvoices()
+		{
+			//Refresh token jest ważny 7 dni. Uwierzytelnij się tylko wtedy, gdy go nie ma, albo zaraz wygaśnie:
+			if (!File.Exists(_tokenFile) || File.GetLastWriteTime(_tokenFile) < DateTime.Now.AddDays(-6))
+				await RunAsync("auth-certificate.wsf", "/nip:" + TestSettings.NIP);
+
+			var output = await RunAsync("list-invoices.wsf", "/days:2", "/max:120"); //120: wymusza pobranie drugiej strony (o ile jest tyle faktur)
+			Assert.Contains("Liczba faktur:", output);
+		}
+
+		//Wykonuje skrypt i sprawdza, czy zakończył się sukcesem (kodem 0). Zwraca teksty, które wyświetlił
+		private static async Task<string> RunAsync(string script, params string[] args)
 		{
 			var start = new ProcessStartInfo("cscript.exe")
 			{
@@ -66,6 +78,7 @@ namespace KSeF.Services.Tests
 				throw new TimeoutException($"Script {script} not completed in {SCRIPT_TIMEOUT}");
 			}
 			Assert.True(process.ExitCode == 0, $"{script} failed with code {process.ExitCode}:\n{await output}{await errors}");
+			return await output;
 		}
 	}
 }

@@ -7,8 +7,12 @@ Te skrypty pokazują, jak korzystać z KSeF.Services w języku, który nie ma an
 ```
 cscript auth-certificate.wsf /services:"C:\folder z programem"
 cscript auth-refresh-token.wsf /services:"C:\folder z programem"
+cscript list-invoices.wsf /services:"C:\folder z programem"
 ```
 Jeżeli program skompilowałeś samodzielnie, możesz pominąć argument */services*. Opis wszystkich argumentów wyświetla np. `cscript auth-certificate.wsf /?`.
+
+>[!NOTE]
+>Nie uruchamiaj plików *\*.wsf* dwukrotnym kliknięciem myszki. Windows użyje wtedy programu *wscript.exe*, który wyświetla każdy komunikat skryptu w osobnym oknie dialogowym. Można je wszystkie przeklikać, ale po co?
 
 ## Przebiegi (*.wsf)
 Każdy plik to jeden kompletny przebieg. Czytaj go od góry do dołu: kolejne kroki są opisane w komentarzach.
@@ -17,6 +21,7 @@ Każdy plik to jeden kompletny przebieg. Czytaj go od góry do dołu: kolejne kr
 |---|---|---|
 | *auth-certificate.wsf* | uwierzytelnia się certyfikatem i zapisuje refresh token | *#CreateTestSeal*, *GetAuthChallenge*, *SubmitXadesAuthRequest*, *GetAuthStatus*, *GetAccessTokens* |
 | *auth-refresh-token.wsf* | uzyskuje nowy token dostępowy za pomocą zapisanego refresh tokena | *RefreshAccessToken* |
+| *list-invoices.wsf* | wyświetla listę faktur z ostatnich dni, pobieraną strona po stronie | *RefreshAccessToken*, *ListSubjectInvoices* |
 
 Wszystkie żądania opisuje [Opis.md](../../docs/Opis.md).
 
@@ -24,6 +29,7 @@ Wszystkie żądania opisuje [Opis.md](../../docs/Opis.md).
 Przebiegi dołączają je elementami `<script src="...">`. Możesz ich użyć we własnych skryptach.
 * *json.js*: zamiana obiektów na tekst JSON (`toJson`) i z powrotem (`fromJson`).
 * *files.js*: pliki, foldery i argumenty skryptu.
+* *dates.js*: daty w formacie wymaganym przez KSeF.
 * *services.js*: uruchomienie KSeF.Services, otwarcie potoków i wysyłanie żądań (`KsefServices`). Od tego pliku zacznij, jeżeli chcesz napisać klienta w innym języku.
 
 ## Dane robocze

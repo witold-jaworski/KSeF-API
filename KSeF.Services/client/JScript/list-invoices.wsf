@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pobranie listy faktur z KSeF -->
+<job id="list-invoices">
+	<runtime>
+		<description>
+Wyświetla listę faktur firmy z ostatnich dni w środowisku TEST KSeF.
+Korzysta z refresh tokena zapisanego przez skrypt auth-certificate.wsf.
+		</description>
+		<named name="services" helpstring="folder z programem KSeF.Services.exe" type="string" required="false"/>
+		<named name="data" helpstring="folder na dane robocze (domyślnie: data, obok skryptu)" type="string" required="false"/>
+		<named name="subject" helpstring="rola firmy na fakturze: Subject1 - sprzedawca, Subject2 - nabywca (domyślnie)" type="string" required="false"/>
+		<named name="days" helpstring="z ilu ostatnich dni, najwyżej 100 (domyślnie: 2)" type="string" required="false"/>
+		<named name="max" helpstring="ile faktur najwyżej wyświetlić (domyślnie: 200)" type="string" required="false"/>
+		<example>Przykład: cscript list-invoices.wsf /subject:Subject1 /days:7</example>
+	</runtime>
+	<script language="JScript" src="lib/json.js"/>
+	<script language="JScript" src="lib/files.js"/>
+	<script language="JScript" src="lib/dates.js"/>
+	<script language="JScript" src="lib/services.js"/>
+	<script language="JScript"><![CDATA[
+
+var dataFolder = ensureFolder(argument("data", fso.BuildPath(scriptFolder(), "data")));
+var maxCount = Number(argument("max", 200));
+var exitCode = 0;
+var ksef = null;
+
+try {
+	var tokenFile = fso.BuildPath(dataFolder, "refreshToken.txt");
+	if (!fso.FileExists(tokenFile)) throw new Error("Brak refresh tokena. Najpierw uruchom skrypt auth-certificate.wsf");
+
+	ksef = new KsefServices(argument("services"), "TEST", dataFolder);
+
+	// Krok 1: uzyskanie tokena dostępowego (por. auth-refresh-token.wsf).
+	var accessToken = ksef.send("RefreshAccessToken", { refreshToken: readFile(tokenFile) }).accessToken.token;
+
+	// Krok 2: warunki wyszukiwania.
+	var filters = {
+		subjectType: argument("subject", "Subject2"),
+		dateRange: {
+			dateType: "PermanentStorage", // data zapisania faktury w KSeF. Inne możliwości: "Issue" (data wystawienia), "Invoicing"
+			from: toIsoDate(daysAgo(Number(argument("days", 2))))
+			// "to" można pominąć: oznacza wtedy chwilę obecną
+		}
+	};
+
+	// Krok 3: pobieranie listy, strona po stronie.
+	var pageOffset = 0; // numer strony (nie faktury!)
+	var count = 0;
+	var listed = {};    // numery KSeF wyświetlonych faktur
+	var skipped = false; // czy pominęliśmy jakieś faktury z powodu argumentu /max?
+	var page;
+	do {
+		page = ksef.send("ListSubjectInvoices", {
+			filters: filters,
+			pageOffset: pageOffset,
+			pageSize: 100, // od 10 do 250
+			accessToken: accessToken
+		});
+
+		for (var i = 0; i < page.invoices.length; i++) {
+			var invoice = page.invoices[i];
+			if (listed[invoice.ksefNumber]) continue; // powtórzona po zmianie zakresu dat (patrz niżej)
+			if (count == maxCount) { skipped = true; break; }
+			listed[invoice.ksefNumber] = true;
+			count++;
+			WScript.Echo(invoice.issueDate.substr(0, 10) + "  " + invoice.ksefNumber + "  " + invoice.invoiceNumber + "  "
+				+ invoice.grossAmount + " " + invoice.currency);
+		}
+
+		if (page.isTruncated) {
+			// KSeF zwraca najwyżej 10 000 faktur dla jednego zestawu warunków. Aby otrzymać następne,
+			// trzeba zacząć od daty ostatniej otrzymanej faktury i znów od pierwszej strony.
+			filters.dateRange.from = page.invoices[page.invoices.length - 1].permanentStorageDate;
+			pageOffset = 0;
+		}
+		else pageOffset++;
+	} while (page.hasMore && !skipped);
+
+	WScript.Echo("Liczba faktur: " + count + (skipped ? " (są następne: zwiększ argument /max)" : ""));
+
+	// Krok 4: co dalej?
+	// Program, który regularnie pobiera nowe faktury, powinien zapamiętać datę permanentStorageHwmDate i użyć jej 
+	// następnym razem jako początku zakresu ("from"). KSeF gwarantuje, że do tej chwili lista jest kompletna.
+	if (!skipped) WScript.Echo("Lista jest kompletna do: " + page.permanentStorageHwmDate);
+}
+catch (e) {
+	WScript.Echo("BŁĄD: " + e.message);
+	exitCode = 1;
+}
+if (ksef != null) ksef.stop();
+WScript.Quit(exitCode);
+
+	]]></script>
+</job>

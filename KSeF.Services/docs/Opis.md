@@ -2617,13 +2617,13 @@ _[=> spis treści](#spis-tresci)_
 ARGUMENTY:
 
 * _filters_  <= zawsze \
-warunek WHERE wyszukiwania faktur. Szczegółowy opis - por. dokumentacja API, [Pobranie listy metadanych faktur](https://ksef-test.mf.gov.pl/docs/v2/index.html#tag/Pobieranie-faktur/paths/~1api~1v2~1invoices~1query~1metadata/post).
+warunek WHERE wyszukiwania faktur. Zakres dat (_dateRange_) może obejmować najwyżej 100 dni. Szczegółowy opis - por. dokumentacja API, [Pobranie listy metadanych faktur](https://ksef-test.mf.gov.pl/docs/v2/index.html#tag/Pobieranie-faktur/paths/~1api~1v2~1invoices~1query~1metadata/post).
 
 * _pageOffset_ \
-Indeks strony wyników. Domyślnie: 0.
+Indeks strony wyników (nie faktury). Domyślnie: 0.
 
 * _pageSize_ \
-Max. liczba faktur na zwracanej liście. Domyślnie: 250.
+Max. liczba faktur na zwracanej liście: od 10 do 250. Domyślnie: 250.
 
 * _accessToken_ <= zawsze \
 Aktualny token dostępowy.
@@ -2653,6 +2653,12 @@ Strukturę zawierającą listę metadanych faktur:
 * _hasMore_ <= zawsze \
 Znacznik, czy istnieją dalsze elementy do pobrania (*true*/*false*).
 
+* _isTruncated_ <= zawsze \
+Ma wartość *true*, gdy osiągnięto limit 10 000 faktur dla jednego zestawu warunków. Aby pobrać następne, ustaw początek zakresu (_dateRange.from_) na datę ostatniej otrzymanej faktury i zacznij znów od _pageOffset_ = 0. (Faktury z tą samą datą mogą się wtedy powtórzyć).
+
+* _permanentStorageHwmDate_ \
+Zwracana tylko dla _dateType_ = "PermanentStorage". KSeF gwarantuje, że do tej chwili lista jest kompletna. Pobierając faktury regularnie, użyj tej daty jako początku następnego zakresu (_dateRange.from_).
+
 * _invoices_  <= zawsze \
 Lista metadanych faktur. Szczegółowy opis - por. dokumentacja API, [Pobranie listy metadanych faktur](https://ksef-test.mf.gov.pl/docs/v2/index.html#tag/Pobieranie-faktur/paths/~1api~1v2~1invoices~1query~1metadata/post).
 
@@ -2660,6 +2666,8 @@ Przykład:
 ```json
 {
     "hasMore": false,
+    "isTruncated": false,
+    "permanentStorageHwmDate": "2025-08-28T10:30:00.000+00:00",
     "invoices": 
 		[
 			{
@@ -3301,7 +3309,8 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * [#CertificateToPem](#certificatetopem) odrzuca nieważne certyfikaty niezależnie od ich formatu (dotychczas przekształcał wygasłe certyfikaty z plików PFX). [#CreateTestSeal](#createtestseal), [#CreateTestSignature](#createtestsignature) i [CompleteKsefCertificate](#completeksefcertificate) potrafią zapisać certyfikat w pliku ".p12".
 * Poprawione komunikaty o nieistniejących plikach i folderach oraz o brakujących polach: zawierają teraz nazwę pola, którego dotyczą.
 * [#CertificateFromPem](#certificatefrompem): poprawiony błąd, który występował zawsze, gdy pominięto argument _saveTo_.
-* Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem i odświeżanie tokena dostępowego.
+* Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego i pobieranie listy faktur.
+* Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
 
 ## wersja 1.0.0.4
 2026-12-09
