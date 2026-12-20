@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Klient uruchamiany przez KSeF.Services.Tests\Session0\Test-Sessions.ps1 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType> <!-- bez okna konsoli: wyniki trafiają do pliku -->
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Obsługa potoków: ten sam kod, co w testach -->
+  <ItemGroup>
+    <Compile Include="..\KSeF.Services.Tests\ServicesClient.cs" Link="ServicesClient.cs" />
+  </ItemGroup>
+
+</Project>
