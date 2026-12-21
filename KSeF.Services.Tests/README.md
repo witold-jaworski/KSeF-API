@@ -43,6 +43,9 @@ $env:KSEF_SERVICES_FOLDER = $null
 * Podfolder *responses* zawiera dla każdej wersji plik z budową odpowiedzi: nazwami pól, typami i formatami dat (bez danych). Porównaj dwa takie pliki, aby znaleźć różnice, których nie wykryły testy. Porównuj pliki z pełnych przebiegów: każde uruchomienie zastępuje plik swojej wersji.
 * Plik *encrypted.json* tworzy pierwsza sprawdzana wersja, a kolejne muszą go odczytać. Odczyta go tylko to samo konto Windows na tym samym komputerze.
 
+## Dziennik żądań HTTP
+*HttpLogTests.cs* nie łączy się z KSeF. Uruchamia program z adresem lokalnego serwera, który udaje KSeF: odpowiada powoli i w porcjach, tak jak prawdziwy serwer. Sprawdza, czy przy dzienniku na poziomie *Trace* odpowiedź dociera do programu nienaruszona, a długa treść nie trafia do dziennika. Wymaga kluczy publicznych KSeF w folderze *data\certs*, więc uruchom najpierw dowolny inny test. Dziennik programu zapisuje w podfolderze *data\logs\http-trace*.
+
 ## Test w różnych sesjach i na różnych kontach Windows
 Skrypt *Session0\Test-Sessions.ps1* sprawdza, czy KSeF.Services działa także poza zwykłą sesją użytkownika, np. w zadaniach Harmonogramu z opcją "Run whether user is logged on or not" (sesja 0) lub na koncie SYSTEM. Wykonuje wyłącznie polecenia lokalne, bez połączenia z KSeF. Nie jest częścią `dotnet test`: trzeba go uruchomić samodzielnie. Najpierw skompiluj całe rozwiązanie:
 ```powershell

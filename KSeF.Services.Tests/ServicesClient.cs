@@ -33,7 +33,8 @@ namespace KSeF.Services.Tests
 		//Uruchamia program i otwiera potoki
 		//Argumenty:
 		//	targetUrl:	wartość parametru --TargetUrl
-		public static async Task<ServicesClient> StartAsync(string targetUrl)
+		//	extraArgs:	opcjonalne: dodatkowe parametry programu (zastępują wcześniejsze o tej samej nazwie)
+		public static async Task<ServicesClient> StartAsync(string targetUrl, params string[] extraArgs)
 		{
 			//Foldery na klucze i logi muszą istnieć przed uruchomieniem programu
 			Directory.CreateDirectory(TestSettings.CertsFolder);
@@ -56,7 +57,7 @@ namespace KSeF.Services.Tests
 				//Wskazujemy plik, który nie istnieje: domyślny (..\KSeF.Services.json) mógłby zmienić powyższe ustawienia
 				"--Settings", Path.Combine(TestSettings.DataFolder, "(none).json")
 			];
-			foreach (var arg in args) start.ArgumentList.Add(arg);
+			foreach (var arg in args.Concat(extraArgs)) start.ArgumentList.Add(arg);
 
 			var client = new ServicesClient(new Process() { StartInfo = start });
 			try

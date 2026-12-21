@@ -36,8 +36,7 @@ namespace KSeF.Services
 
 		private sealed class HttpHandlerDiagnosticListener(ILogger logger) : IObserver<KeyValuePair<string, object?>>
 		{
-			private const int BUFFERING_TIMEOUT = 500; //max. timeout na buforowanie zawartości (HttpContent): 500 milisekund
-			private const int MAX_CONTENT_LENGTH = 8192; //zawartość dłuższa od tej granicy nie jest wpisywana do logu
+			private const int MAX_CONTENT_LENGTH = 8192; //zawartość dłuższa od tej granicy (w bajtach) nie jest wpisywana do logu
 
 			private static readonly Func<object, HttpRequestMessage> RequestAccessor = CreateGetRequest();
 			private static readonly Func<object, HttpResponseMessage> ResponseAccessor = CreateGetResponse();
@@ -82,39 +81,48 @@ namespace KSeF.Services
 			//Pomocnicza funkcja, pozwalająca "podejrzeć" zawartość (body) wiadomości HTTP.
 			//Argumenty:
 			//	content: zawartość żądania / odpowiedzi.
-			//W środku "synchronizuję" metodę LoadIntoBufferAsync() z określonym timeoutem. 
-			//Tak, to "brzydka" technika, ale ta funkcja będzie tylko wywoływana gdy zostanie włączone logowanie 
-			//na poziomie Debug lub Trace - a więc nigdy w środowisku produkcyjnym.
+			//W środku "synchronizuję" metodę LoadIntoBufferAsync(). Tak, to "brzydka" technika, ale ta funkcja będzie
+			//wywoływana tylko wtedy, gdy zostanie włączone logowanie na poziomie Trace - a więc nie w zwykłej pracy programu.
+			//UWAGA: KSeF.Client wysyła żądania z opcją HttpCompletionOption.ResponseHeadersRead, więc gdy odnotowujemy odpowiedź,
+			//jej treść może być jeszcze w drodze. LoadIntoBufferAsync() od razu "zużywa" oryginalny strumień, więc buforowania
+			//NIE WOLNO przerwać (np. po upływie timeoutu): wtedy KSeF.Client nie odczyta już odpowiedzi i zgłosi błąd
+			//"The stream was already consumed". Czekanie nie wydłuża obsługi żądania: KSeF.Client i tak odczytuje całą treść,
+			//tylko potem robi to już z bufora w pamięci.
+			//Długości treści nie da się sprawdzić przed jej odczytaniem: serwer KSeF nie podaje Content-Length (wysyła dane
+			//w porcjach: Transfer-Encoding: chunked). Dlatego limit MAX_CONTENT_LENGTH ogranicza tylko to, co trafia do logu.
 			private static string ToString(HttpContent content)
 			{
-				/* Pomysł na sprawdzanie długości danych był dobry, ale ani KSeF.Client, ani serwer jej nie podają:
-				 * long? length = content.Headers.ContentLength;
-				if (length == null || length == 0) return string.Empty;
-				if (length > MAX_CONTENT_LENGTH) return $"\t\t-- content longer than {MAX_CONTENT_LENGTH} bytes is not logged --"; */
-
 				//jedyne, co możemy wcześniej sprawdzić, to typ zawartości:
 				string? contentType = content?.Headers?.ContentType?.MediaType;
-				if (content == null || contentType == null || ! LOGGED_MEDIA_TYPES.Contains(contentType)) 
+				if (content == null || contentType == null || ! LOGGED_MEDIA_TYPES.Contains(contentType))
 																				return "\t\t--- cannot log this kind of data  --- ";
 
 				//musimy zbuforować ten HttpContent, aby podczas przetwarzania mógł być odczytany więcej niż raz.
-				if (content.LoadIntoBufferAsync().Wait(BUFFERING_TIMEOUT)) //Nie ma synchronicznej wersji tej metody, więc muszę użyć Wait()															   
+				try
 				{
-					using var stream = new MemoryStream();//OK, skopiuj teraz zawartość do MemoryStream...	
-					content.CopyTo(stream, null, CancellationToken.None);
-					var contentReader = new StreamReader(stream);
-					contentReader.BaseStream.Seek(0, SeekOrigin.Begin);//Po skopiowaniu stream "przewinięty" do końca
-
-					//...a z MemoryStream - odczytaj do tekstu:
-					string contentText = contentReader.ReadToEnd();
-
-					//Na koniec: maskowanie w tekście ewentualnych tokenów, haseł i kluczy (także dla "application/problem+json")
-					//(w wersji "do publikacji" - włączyłem na RELASE ) 
-					if(contentType.EndsWith("json", StringComparison.OrdinalIgnoreCase)) LoggerExtensions.MaskRestrictedFields(ref contentText);
-
-					return $"\t\t{contentText.Replace("\n", "\n\t\t")}";
+					content.LoadIntoBufferAsync().GetAwaiter().GetResult(); //Nie ma synchronicznej wersji tej metody
 				}
-				else return "\t\t--- cannot buffer this data (timeout) --- ";
+				catch (Exception ex) //np. przerwane połączenie: KSeF.Client i tak zgłosi błąd przy odczycie odpowiedzi
+				{
+					return $"\t\t--- cannot buffer this data: {ex.Message} --- ";
+				}
+
+				using var stream = new MemoryStream();//OK, skopiuj teraz zawartość do MemoryStream...
+				content.CopyTo(stream, null, CancellationToken.None);
+				if (stream.Length > MAX_CONTENT_LENGTH)
+					return $"\t\t--- content longer than {MAX_CONTENT_LENGTH} bytes ({stream.Length} bytes) is not logged --- ";
+
+				var contentReader = new StreamReader(stream);
+				contentReader.BaseStream.Seek(0, SeekOrigin.Begin);//Po skopiowaniu stream "przewinięty" do końca
+
+				//...a z MemoryStream - odczytaj do tekstu:
+				string contentText = contentReader.ReadToEnd();
+
+				//Na koniec: maskowanie w tekście ewentualnych tokenów, haseł i kluczy (także dla "application/problem+json")
+				//(w wersji "do publikacji" - włączyłem na RELASE )
+				if(contentType.EndsWith("json", StringComparison.OrdinalIgnoreCase)) LoggerExtensions.MaskRestrictedFields(ref contentText);
+
+				return $"\t\t{contentText.Replace("\n", "\n\t\t")}";
 			}
 
 			//Pomocnicza: czytelnie sformatowany opis żądania HTTP

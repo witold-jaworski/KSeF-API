@@ -491,7 +491,7 @@ Te ustawienia obowiązują każde z "mediów": plik i konsolę, chyba że dopisz
 W pliku *KSeF.Services.json* pokazanym powyżej, klasa *Microsoft.Hosting.Lifetime* ma przypisany poziom **Information**, i w konsoli, i w pliku. Na tym poziomie wykonuje tylko dwa wpisy: pierwszy o uruchomieniu aplikacji, i drugi, o jej zamknięciu (pokazany na poprzednim przykładowym [wpisie z logu](#ref-shutdown-log)). Stąd jej czas "after" to czas sesji programu, bez sekwencji startowej i zamknięcia.
 
 > [!TIP]
-> Śledzenie żądań i odpowiedzi HTTP działa od poziomu **Debug**. Aby w dzienniku zostały odnotowane także nagłówki HTTP użyte w komunikacji, ustaw poziomu **Trace**, przynajmniej dla klasy "**KSeF.Services.HttpRequestsObserver**".
+> Śledzenie żądań i odpowiedzi HTTP działa od poziomu **Debug**. Aby w dzienniku zostały odnotowane także nagłówki HTTP użyte w komunikacji i ich treść, ustaw poziomu **Trace**, przynajmniej dla klasy "**KSeF.Services.HttpRequestsObserver**". Treść dłuższa niż 8 KB (np. strona listy faktur) nie jest zapisywana, tylko jej długość.
 
 > [!NOTE]
 > W dzienniku program ukrywa hasła i klucze prywatne/symetryczne, a tokeny i certyfikaty pokazuje tylko częściowo (pierwsze i ostatnie 5 znaków). Danych poleceń *#EncodeData*, *#DecodeData*, *#FromBase64* i *#ToBase64* nie zapisuje w ogóle. 
@@ -3332,6 +3332,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Argument _body_ [pozostałych żądań](#pozostałe): poprawiona obsługa sekwencji ze znakiem `\` (np. `\u0142`, `\/`, `\'`). W wersji 1.0.0.4 były przesyłane do KSeF dosłownie lub powodowały błąd, co zniekształcało np. opisy faktur w identyfikatorach zbiorczych.
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego, pobieranie listy i plików XML faktur, ich wysyłanie, kody QR faktur offline i identyfikatory zbiorcze.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
+* Dziennik na poziomie _Trace_ (klasa _KSeF.Services.HttpRequestsObserver_): poprawiony błąd, który powodował utratę odpowiedzi KSeF odbieranej dłużej niż 0,5 s (żądanie kończyło się błędem "The stream was already consumed"). Treść dłuższa niż 8 KB nie jest już zapisywana w dzienniku, tylko jej długość.
 
 ## wersja 1.0.0.4
 2026-12-09
