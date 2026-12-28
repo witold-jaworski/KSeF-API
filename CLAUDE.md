@@ -9,7 +9,7 @@ Lokalny serwis Windows (.NET 9, szablon Worker Service), który udostępnia prog
 - Nie modyfikuj plików w `ksef-client-csharp` bez wyraźnej prośby.
 
 ## Pakiety NuGet
-Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnościom KSeF.Client (obecnie 10.0.15), a nie najnowszym wersjom proponowanym przez Visual Studio.
+Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnościom KSeF.Client (obecnie 10.0.16), a nie najnowszym wersjom proponowanym przez Visual Studio.
 
 ## Struktura kodu
 - `KSeF.Services/Api/` – po jednej klasie na żądanie KSeF, dziedziczącej z `HandlerBase`, oznaczonej `[HandlesRequest("Nazwa")]`. Struktury `InputData`/`Results` serializowane do JSON w camelCase.

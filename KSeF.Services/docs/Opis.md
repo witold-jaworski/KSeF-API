@@ -3333,6 +3333,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 * Nowy folder [client/JScript](../client/JScript/README.md) z przykładami Klienta w języku JScript: uwierzytelnienie certyfikatem, odświeżanie tokena dostępowego, pobieranie listy i plików XML faktur, ich wysyłanie, kody QR faktur offline i identyfikatory zbiorcze.
 * Uzupełniony opis [ListSubjectInvoices](#listsubjectinvoices): pola _isTruncated_ i _permanentStorageHwmDate_, dozwolony zakres dat i wielkość strony.
 * Dziennik na poziomie _Trace_ (klasa _KSeF.Services.HttpRequestsObserver_): poprawiony błąd, który powodował utratę odpowiedzi KSeF odbieranej dłużej niż 0,5 s (żądanie kończyło się błędem "The stream was already consumed"). Treść dłuższa niż 8 KB nie jest już zapisywana w dzienniku, tylko jej długość.
+* Kompilacja z aktualną biblioteką MF (2.11.1) i aktualizacja pakietów Microsoft do wersji 10.0.16, zgodnej z jej zależnościami. Usuwa to znane podatności pakietów _System.Text.Json_ i _Microsoft.Bcl.Cryptography_ 10.0.15 (CVE-2026-128145, CVE-2026-136570).
 
 ## wersja 1.0.0.4
 2026-12-09
