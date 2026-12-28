@@ -106,7 +106,7 @@ Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instan
 
 Potoki może otworzyć tylko program działający na tym samym koncie Windows, co serwer (oraz na koncie administratora lub SYSTEM). Jeżeli serwer działa z uprawnieniami administratora, to Klient także musi je mieć. Te warunki są zawsze spełnione, gdy Klient sam uruchamia serwer w zwykły sposób, także w zadaniu Harmonogramu działającym bez zalogowanego użytkownika.
 
- Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może dochodzić do 3 sekund. (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku wariantu *net9.0* oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB (w wariancie *net48*: poniżej 30MB).
+ Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może trwać od kilku do kilkudziesięciu sekund (por. [Warianty programu](#warianty-programu)). (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku wariantu *net9.0* oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB (w wariancie *net48*: poniżej 30MB).
  
  Sugerowany scenariusz to uruchamianie i kończenie *Ksef.Services* wraz programem Klienta.
 
@@ -124,6 +124,20 @@ Od wersji 1.1.0.0 program jest publikowany w dwóch wariantach. Mają te same po
 | Aktualizacje środowiska .NET | instaluje je Windows Update | tylko z nową wersją programu |
 
 Oba warianty korzystają z takich samych plików konfiguracji, kluczy i dzienników. Dane zaszyfrowane poleceniem [#EncodeData](#encodedata) w jednym wariancie można odczytać w drugim (dane zaszyfrowane bez hasła: na tym samym koncie Windows).
+
+> [!TIP]
+> Jeżeli program jest uruchamiany z udziału sieciowego, użyj wariantu *net48*, zwłaszcza gdy sieć jest wolna. Podczas startu pobiera z folderu programu ok. 8 razy mniej danych, bo środowisko .NET Framework wczytuje z lokalnego dysku.
+
+Czas od uruchomienia programu do gotowości na polecenia, zmierzony na jednym komputerze:
+
+| Folder programu | **net48** | **net9.0** |
+|---|---|---|
+| Dane pobierane z udziału przy pierwszym starcie | 3,6 MB | 29 MB |
+| Udział sieciowy, szybka sieć: pierwszy start / następny | 6,5 s / 0,5 s | 8 s / 0,3 s |
+| Udział sieciowy, sieć 10 Mbit/s: pierwszy start / następny | 10 s / 0,5 s | 32 s / 31 s |
+| Dysk lokalny: następny start | 0,4 s | 0,3 s |
+
+Klient, który uruchamia program z wolnego udziału, powinien odpowiednio długo czekać na otwarcie potoków.
 
 Różnice, które mogą mieć znaczenie dla Klienta - w wariancie *net48*:
 * Treść niektórych komunikatów o błędach może być inna (a jeśli w Windows jest polski pakiet językowy .NET Framework - polska). Dlatego rozpoznawaj błędy po typie (_internalType_), a nie po treści.
