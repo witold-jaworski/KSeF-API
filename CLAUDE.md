@@ -23,6 +23,11 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 - Poza tymi testami Claude nie uruchamia wywołań KSeF. Testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
 - Folder `KSeF.Services.Tests/data` (oraz `KSeF.Services/client/JScript/data`) zawiera klucz prywatny i tokeny (ignorowany przez Git) – nie pokazuj ich zawartości.
 
+## Publikacja na GitHub
+- `publishing/Publish-Release.ps1` (uruchamiany przez `publishing/Publish.bat`): kompiluje do folderu Publish z Visual Studio, podpisuje `KSeF.Services.exe`, tworzy plik ZIP, a po potwierdzeniu wysyła `master` (push), znacznik `v<wersja>` i wydanie. Opis wydania pochodzi z "Listy zmian w programie" w `Opis.md` (wpisy od ostatniej wersji, która ma znacznik), więc zachowaj format nagłówka `## wersja 1.2.3.4` i daty w następnej linii.
+- `publishing/TestBuild.bat`: to samo z `-DryRun` (niczego nie wysyła), ZIP zostaje w `publishing/Builds`. Foldery `Builds` i `Releases` są ignorowane przez Git.
+- Publikację i podpis wykonuje użytkownik. Claude może uruchomić tylko `Publish-Release.ps1 -DryRun -NoSign`.
+
 ## Dokumentacja i konwencje
 - Komentarze w kodzie i dokumentacja – po polsku.
 - Każda zmiana żądania (argumenty, rezultat) wymaga aktualizacji jego sekcji w `KSeF.Services/docs/Opis.md` (ARGUMENTY, REZULTAT, przykład JSON).

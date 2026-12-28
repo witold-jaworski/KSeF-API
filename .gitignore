@@ -370,3 +370,6 @@ CLAUDE.local.md
 
 # Dane robocze przykładów JScript (klucz prywatny, tokeny, logi)
 /KSeF.Services/client/JScript/data/
+
+# Pliki ZIP z kompilacji testowych (TestBuild.bat); publikowane trafiają do publishing/Releases (pomijany przez regułę [Rr]eleases/)
+/publishing/Builds/
