@@ -143,7 +143,7 @@ namespace KSeF.Services.Api
 				throw new InvalidOperationException($"Missing URL for the package part #{part.OrdinalNumber}.");
 			}
 
-			using HttpClient httpClient = httpClientFactory?.Invoke() ?? new HttpClient();
+			using HttpClient httpClient = httpClientFactory?.Invoke() ?? Compat.CreateHttpClient();
 			using HttpRequestMessage request = new(new HttpMethod(part.Method ?? HttpMethod.Get.Method), part.Url);
 			using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken);
 			response.EnsureSuccessStatusCode();
@@ -160,7 +160,7 @@ namespace KSeF.Services.Api
 			Stream zipStream,
 			CancellationToken cancellationToken = default)
 		{
-			ArgumentNullException.ThrowIfNull(zipStream);
+			Compat.ThrowIfNull(zipStream);
 
 			Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
 
@@ -202,7 +202,7 @@ namespace KSeF.Services.Api
 			Stream tarGzStream,
 			CancellationToken cancellationToken = default)
 		{
-			ArgumentNullException.ThrowIfNull(tarGzStream);
+			Compat.ThrowIfNull(tarGzStream);
 
 			Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
 
@@ -223,7 +223,7 @@ namespace KSeF.Services.Api
 					continue;
 				}
 
-				using StreamReader reader = new(entry.DataStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+				using StreamReader reader = new(entry.DataStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: true);
 				files[name] = await reader.ReadToEndAsync(cancellationToken);
 			}
 
@@ -246,9 +246,9 @@ namespace KSeF.Services.Api
 			Func<HttpClient>? httpClientFactory = null,
 			CancellationToken cancellationToken = default)
 		{
-			ArgumentNullException.ThrowIfNull(parts);
-			ArgumentNullException.ThrowIfNull(encryptionData);
-			ArgumentNullException.ThrowIfNull(crypto);
+			Compat.ThrowIfNull(parts);
+			Compat.ThrowIfNull(encryptionData);
+			Compat.ThrowIfNull(crypto);
 
 			MemoryStream decryptedStream = new();
 

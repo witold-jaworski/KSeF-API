@@ -9,9 +9,9 @@ namespace KSeF.Services.Tests
 		public const string TARGET = "TEST";
 		public const string NIP = "9999999999"; //Kontekst, w którym działają testy
 
-		//Folder ze skompilowanym KSeF.Services.exe. Aby sprawdzić inną wersję programu, wpisz jej folder w zmienną środowiskową KSEF_SERVICES_FOLDER
-		public static string ServicesFolder { get; } = Path.TrimEndingDirectorySeparator(
-			Environment.GetEnvironmentVariable("KSEF_SERVICES_FOLDER") is { Length: > 0 } folder ? Path.GetFullPath(folder) : GetPath("ServicesFolder"));
+		//Folder ze sprawdzanym KSeF.Services.exe. Domyślnie to ostatnia kompilacja wariantu net48. Inny wskazuje zmienna środowiskowa KSEF_SERVICES_FOLDER:
+		//może to być nazwa wariantu ("net48", "net9.0"), albo ścieżka do folderu, np. z opublikowaną wersją programu
+		public static string ServicesFolder { get; } = GetServicesFolder(Environment.GetEnvironmentVariable("KSEF_SERVICES_FOLDER"));
 
 		//Folder z przykładowymi skryptami JScript
 		public static string ScriptsFolder { get; } = GetPath("ScriptsFolder");
@@ -22,6 +22,13 @@ namespace KSeF.Services.Tests
 		public static string LogsFolder { get; } = Path.Combine(DataFolder, "logs");   //logi KSeF.Services
 		public static string SealFile { get; } = Path.Combine(DataFolder, "seal.pem"); //pieczęć testowa (z kluczem prywatnym)
 		public static string RefreshTokenFile { get; } = Path.Combine(DataFolder, "refreshToken.json"); //ostatnio uzyskany refresh token
+
+		private static string GetServicesFolder(string? name)
+		{
+			if (string.IsNullOrEmpty(name)) name = "net48";
+			var folder = name is "net48" or "net9.0" ? Path.Combine(GetPath("BuildFolder"), name) : Path.GetFullPath(name);
+			return Path.TrimEndingDirectorySeparator(folder);
+		}
 
 		//Zwraca ścieżkę wpisaną do zestawu podczas kompilacji (por. elementy AssemblyMetadata w *.csproj)
 		private static string GetPath(string key)

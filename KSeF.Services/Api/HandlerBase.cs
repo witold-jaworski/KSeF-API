@@ -44,6 +44,9 @@ namespace KSeF.Services.Api
 			public string? PublicKeyOid { get; set; }
 			public required string Fingerprint { get; set; }
 			public required bool HasPrivateKey { get; set; }
+#if NETFRAMEWORK
+			[JsonConverter(typeof(Net48.ExtensionsJsonConverter))]
+#endif
 			public X509ExtensionCollection Extensions { get; set; } = [];
 		}
 
@@ -189,13 +192,10 @@ namespace KSeF.Services.Api
 				pkeyText = certText.GetPemSection(PemSection.PRIVATE_KEY);
 			}
 
-			if (pkeyText == null) return X509Certificate2.CreateFromPem(certText);
+			if (pkeyText == null) return Compat.CertificateFromPem(certText);
 
 			//OK, mamy i certyfikat, i klucz:
-			if (pwd.Length == 0)
-				return X509Certificate2.CreateFromPem(certText, pkeyText);
-			else
-				return X509Certificate2.CreateFromEncryptedPem(certText, pkeyText, pwd); //Zgłosi wyjątek, gdy hasło się nie zgadza
+			return Compat.CertificateFromPem(certText, pkeyText, pwd); //Zgłosi wyjątek, gdy hasło się nie zgadza
 		}
 
 		//Zwraca tekst XML (niepodpisanego) żądania uwierzytelnienia KSeF
@@ -243,7 +243,7 @@ namespace KSeF.Services.Api
 		{
 			var fullPath = Program.FullPath(path);
 			var dir = Path.GetDirectoryName(fullPath);
-			if (Path.Exists(dir) == false)
+			if (Compat.PathExists(dir) == false)
 				throw new DirectoryNotFoundException($"Directory{SpecifiedIn(fieldName)} does not exist\n('{dir}')");
 			return fullPath;
 		}
@@ -261,7 +261,7 @@ namespace KSeF.Services.Api
 		{
 			if (path == null) throw new ArgumentNullException(null, fieldName == null ? "Missing required field" : $"Missing required field '{fieldName}'");
 			var fullPath = Program.FullPath(path);
-			if (Path.Exists(fullPath) == false)
+			if (Compat.PathExists(fullPath) == false)
 				throw new FileNotFoundException($"File or folder{SpecifiedIn(fieldName)} does not exist\n('{fullPath}')");
 			return fullPath;
 		}
@@ -293,7 +293,7 @@ namespace KSeF.Services.Api
 		//Zwraca: key (32 bajty), iv (16 bajtów)
 		protected static (byte[] key, byte[] iv) ToAes256Parameters(string pwd)
 		{
-			var key = SHA256.HashData(Encoding.UTF8.GetBytes(pwd));
+			var key = Compat.Sha256(Encoding.UTF8.GetBytes(pwd));
 			//Dopełnij tekst do 16:
 			while (pwd.Length < 16)
 			{
@@ -302,7 +302,7 @@ namespace KSeF.Services.Api
 			}
 			//Baza dla iv to ostatnie 16 bajtów hasła. (Bajtów, a nie znaków: np. polskie litery zajmują w UTF-8 po dwa bajty).
 			//UWAGA: zmiana tego algorytmu uniemożliwi odczytanie danych, które użytkownicy zaszyfrowali wcześniej!
-			var iv = Encoding.UTF8.GetBytes(pwd)[^16..];
+			var iv = Encoding.UTF8.GetBytes(pwd).AsSpan()[^16..].ToArray();
 			return (key, iv);
 		}
 
@@ -333,7 +333,7 @@ namespace KSeF.Services.Api
 				if (pos > 0)
 				{
 					pos += pharse.Length;
-					subject = string.Concat(subject.AsSpan(0, pos), mask, subject.AsSpan(pos + mask.Length));
+					subject = subject[..pos] + mask + subject[(pos + mask.Length)..];
 				}
 			}
 

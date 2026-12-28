@@ -3,7 +3,7 @@ wersja 1.0.0
 
 **KSeF.Services** to "działająca w tle"  aplikacja (*background service*) Microsoft Windows[^1]. Pozwala korzystającym z niej programom wywoływać metody API KSeF i zwraca rezultaty tych metod. Wykonuje wymagane przez to API zaawansowane operacje na danych wejściowych, związane z szyfrowaniem, liczeniem skrótów, czy infrastrukturą PKI. Korzystając z niej można implementować obsługę KSeF w  starszych językach programowania lub skryptach (np. JScript, VBA). W dalszym tekście będę je określał jako <u>**Klienta**</u>, a Ksef.Services - jako <u>**serwer**</u>.
 
-**KSeF.Services.exe** jest programem Open Source, napisanym w .NET 9.0. Wykorzystuje oficjalną bibliotekę MF .NET dla KSeF. Z Klientem wymienia dane poprzez potoki nazwane. Zdecydowałem się na tę rzadziej spotykaną formę komunikacji, gdyż:
+**KSeF.Services.exe** jest programem Open Source, napisanym w C#. Jest dostępny w dwóch [wariantach](#warianty-programu): dla .NET Framework 4.8 i .NET 9.0. Wykorzystuje oficjalną bibliotekę MF .NET dla KSeF. Z Klientem wymienia dane poprzez potoki nazwane. Zdecydowałem się na tę rzadziej spotykaną formę komunikacji, gdyż:
 * implementacja takiego serwera lepiej pasuje do modelu serwisów i *Direct Injection*, sugerowanych w dokumentacji KSeF jako najlepszy sposób stosowania ich biblioteki;
 * pomimo tego, że komunikacja przez potoki jest **wolniejsza** od komunikacji np. poprzez interfejsy COM, to jest jednak jest o rząd wielkości (lub dwa) szybsza od komunikacji HTTP z serwerem KSeF. Czyli w tym przypadku to spowolnienie jest zaniedbywalne; 
 * potoki nazwane są dostępne dla każdego języka/środowiska  programowania, które jest w stanie otwierać lokalne pliki tekstowe;
@@ -13,6 +13,7 @@ wersja 1.0.0
 ## Spis treści
 <!-- TOC-->
   - [Wprowadzenie](#wprowadzenie)
+  - [Warianty programu](#warianty-programu)
   - [Podstawowa zasada komunikacji przez potoki nazwane](#podstawowa-zasada-komunikacji-przez-potoki-nazwane)
   - [Argumenty linii poleceń programu](#argumenty-linii-poleceń-programu)
   - [Plik z konfiguracją programu](#plik-z-konfiguracją-programu)
@@ -105,12 +106,31 @@ Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instan
 
 Potoki może otworzyć tylko program działający na tym samym koncie Windows, co serwer (oraz na koncie administratora lub SYSTEM). Jeżeli serwer działa z uprawnieniami administratora, to Klient także musi je mieć. Te warunki są zawsze spełnione, gdy Klient sam uruchamia serwer w zwykły sposób, także w zadaniu Harmonogramu działającym bez zalogowanego użytkownika.
 
- Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może dochodzić do 3 sekund. (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku aplikacji .NET 9 oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB.
+ Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może dochodzić do 3 sekund. (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku wariantu *net9.0* oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB (w wariancie *net48*: poniżej 30MB).
  
  Sugerowany scenariusz to uruchamianie i kończenie *Ksef.Services* wraz programem Klienta.
 
 > [!TIP]
 > Jeżeli w Twoim rozwiązaniu działa naraz wiele instancji Klienta - każda z nich powinna uruchomić "swój" serwer *Ksef.Services.exe*. Nie ma obawy, Windows nie powieli ich *dll*-i (30 MB): będzie współdzielić komponenty załadowane przy pierwszym wywołaniu. Tylko rozdziel wtedy logi tych serwerów (por. parametr *--LogsFolder*, [poniżej](#ref-logs-folder)), bo inaczej wszystkie będą wpisywać się w ten sam plik.
+
+## Warianty programu
+Od wersji 1.1.0.0 program jest publikowany w dwóch wariantach. Mają te same polecenia, argumenty i rezultaty, więc Klient nie musi wiedzieć, z którym z nich pracuje. Wystarczy podmienić folder programu.
+
+| | **net48** | **net9.0** |
+|---|---|---|
+| Plik na GitHub | *KSeF.Services-\<wersja\>-net48.zip* | *KSeF.Services-\<wersja\>-net9.0.zip* |
+| Wymagania | 64-bitowy Windows z .NET Framework 4.8 lub 4.8.1. Jest częścią Windows 11 i Windows 10 (od wersji 1903), w starszych trzeba go doinstalować | 64-bitowy Windows 10 lub nowszy. Niczego nie trzeba instalować: folder programu zawiera .NET 9 |
+| Rozmiar folderu programu | ok. 20 MB | ok. 95 MB |
+| Aktualizacje środowiska .NET | instaluje je Windows Update | tylko z nową wersją programu |
+
+Oba warianty korzystają z takich samych plików konfiguracji, kluczy i dzienników. Dane zaszyfrowane poleceniem [#EncodeData](#encodedata) w jednym wariancie można odczytać w drugim (dane zaszyfrowane bez hasła: na tym samym koncie Windows).
+
+Różnice, które mogą mieć znaczenie dla Klienta - w wariancie *net48*:
+* Treść niektórych komunikatów o błędach może być inna (a jeśli w Windows jest polski pakiet językowy .NET Framework - polska). Dlatego rozpoznawaj błędy po typie (_internalType_), a nie po treści.
+* Ścieżki plików dłuższe niż 260 znaków powodują błąd "plik nie istnieje". Można go uniknąć, poprzedzając taką ścieżkę tekstem `\\?\`.
+* Z serwerem KSeF łączy się protokołem HTTP/1.1 (*net9.0*: HTTP/2, o ile serwer go obsługuje).
+* Nie obsługuje kluczy prywatnych PEM zaszyfrowanych przestarzałym algorytmem RC2.
+* Nie można go uruchomić ze ścieżki sieciowej, w której ten sam komputer jest wskazany nazwą "localhost" (`\\localhost\...`). Ścieżki z nazwą komputera lub adresem IP działają.
 
 ## Podstawowa zasada komunikacji przez potoki nazwane
 
@@ -3305,6 +3325,12 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 <!-- W Visual Studio wersję zmieniasz we właściwościach projektu Ksef.Services, u samego dołu sekcji Package/General (szybciej skoczyć do /License i przewinąć ekran w górę) -->
 
 # Lista zmian w programie 
+## wersja 1.1.0.0
+2026-12-28
+* Program jest teraz publikowany w dwóch [wariantach](#warianty-programu): *net48* (dla .NET Framework 4.8, który jest częścią Windows; mały folder programu) i *net9.0* (z dołączonym środowiskiem .NET 9, taki jak dotychczas). Każdy ma oddzielny plik ZIP.
+* Polecenia, ich argumenty i rezultaty nie zmieniły się. Wariant *net9.0* działa tak samo, jak wersja 1.0.1.0, a kilka różnic w wariancie *net48* opisuje sekcja [Warianty programu](#warianty-programu).
+* Przykłady [client/JScript](../client/JScript/README.md): bez argumentu */services* skrypty używają najnowszej kompilacji dowolnego wariantu.
+
 ## wersja 1.0.1.0
 2026-12-20
 >[!IMPORTANT]

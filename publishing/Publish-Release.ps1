@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-	Kompiluje wersję Release programu KSeF.Services, pakuje ją do pliku ZIP, wysyła zmiany na GitHub (push) i publikuje tam wydanie (Release).
+	Kompiluje wersję Release programu KSeF.Services w dwóch wariantach (net48 i net9.0), pakuje je do plików ZIP, wysyła zmiany na GitHub (push) i publikuje tam wydanie (Release).
 
 .DESCRIPTION
 	Kroki:
@@ -8,26 +8,27 @@
 	   brak znacznika (tag) dla tej wersji, dostępny i zalogowany GitHub CLI (gh).
 	2. Numer wersji (ProductVersion) z KSeF.Services.csproj, opis zmian z "Listy zmian w programie" (docs/Opis.md):
 	   wpisy wszystkich wersji nowszych od ostatniej opublikowanej.
-	3. Kompilacja (dotnet publish: self-contained, win-x64) do tego samego folderu, którego używa polecenie Publish w Visual Studio.
-	   Folder jest usuwany przed kompilacją (aby nie zabrać starych plików).
-	4. Podpis cyfrowy pliku KSeF.Services.exe skryptem $SignScript (z jednym argumentem: ścieżką pliku) i kontrola podpisu.
-	5. Plik publishing/Builds/KSeF.Services-<wersja>.zip (istniejący plik jest zastępowany). Jego zawartość:
+	3. Kompilacja obu wariantów (dotnet publish). Foldery wynikowe są przedtem usuwane (aby nie zabrać starych plików):
+			net48	bin\Release\net48\publish: wymaga .NET Framework 4.8 na komputerze użytkownika
+			net9.0	bin\Release\net9.0\publish\win-x64: zawiera .NET (self-contained). Ten sam folder, którego używa polecenie Publish w Visual Studio
+	4. Podpis cyfrowy obu plików KSeF.Services.exe skryptem $SignScript (z jednym argumentem: ścieżką pliku) i kontrola podpisów.
+	5. Pliki publishing/Builds/KSeF.Services-<wersja>-<wariant>.zip (istniejące są zastępowane). Zawartość każdego z nich:
 			Program\		skompilowany program
 			client\			przykłady Klienta (tylko pliki, które są w repozytorium: bez kluczy i tokenów z client\JScript\data)
 			docs\Opis.md	opis programu
 			LICENSE.txt
-	6. Po potwierdzeniu: wysłanie na GitHub zatwierdzonych zmian (push gałęzi master), przeniesienie pliku ZIP do publishing/Releases,
-	   znacznik v<wersja> (wysłany do origin) i wydanie na GitHub z plikiem ZIP.
+	6. Po potwierdzeniu: wysłanie na GitHub zatwierdzonych zmian (push gałęzi master), przeniesienie plików ZIP do publishing/Releases,
+	   znacznik v<wersja> (wysłany do origin) i wydanie na GitHub z oboma plikami ZIP.
 	W folderze Releases zostają tylko opublikowane pliki ZIP, jako archiwum. Folder Builds zawiera pliki ZIP z -DryRun
 	(TestBuild.bat), a także opis wydania (notes.md), gdy nie powiodło się jego utworzenie. Oba foldery są pomijane przez Git (.gitignore).
 	Skrypt leży w podfolderze publishing repozytorium i może być uruchamiany z dowolnego folderu.
 
 .PARAMETER DryRun
 	Tylko kroki 1-5 (bez kontroli gh). Niczego nie wysyła na GitHub. Pozwala sprawdzić wynik przed publikacją.
-	Niespełnione warunki z kroku 1 (i brak skryptu podpisu) są wtedy tylko ostrzeżeniami. Plik ZIP pozostaje w folderze Builds.
+	Niespełnione warunki z kroku 1 (i brak skryptu podpisu) są wtedy tylko ostrzeżeniami. Pliki ZIP pozostają w folderze Builds.
 
 .PARAMETER NoSign
-	Pomiń podpis KSeF.Services.exe (krok 4). Dozwolone tylko razem z -DryRun.
+	Pomiń podpis plików KSeF.Services.exe (krok 4). Dozwolone tylko razem z -DryRun.
 
 .PARAMETER Yes
 	Nie pytaj o potwierdzenie przed wysłaniem zmian, utworzeniem znacznika i wydania.
@@ -51,7 +52,12 @@ $SignScript = 'U:\Documents\ZigZak\Inne\Code Signing\DigiCert\sign.bat'
 $RepoUrl = 'https://github.com/witold-jaworski/KSeF-API' #do linków w opisie wydania
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $libraryDir = Join-Path (Split-Path -Parent $repoRoot) 'ksef-client-csharp' #biblioteka MF
-$buildDir = Join-Path $repoRoot 'KSeF.Services\bin\Release\net9.0\publish\win-x64' #ten sam folder, co w FolderProfile.pubxml
+#Warianty programu: nazwa (TargetFramework), folder wynikowy i dodatkowe argumenty dotnet publish.
+#Ustawienia net9.0 są takie same, jak w FolderProfile.pubxml (tego pliku nie ma w repozytorium)
+$variants = @(
+	@{ Name = 'net48'; Dir = Join-Path $repoRoot 'KSeF.Services\bin\Release\net48\publish'; Options = @() }
+	@{ Name = 'net9.0'; Dir = Join-Path $repoRoot 'KSeF.Services\bin\Release\net9.0\publish\win-x64'; Options = @('-r', 'win-x64', '--self-contained', 'true') }
+)
 $outDir = Join-Path $PSScriptRoot 'Releases'
 $workDir = Join-Path $PSScriptRoot 'Builds'
 $notesFile = Join-Path $workDir 'notes.md'
@@ -179,76 +185,90 @@ if (-not $DryRun) {
 
 $doSign = -not $NoSign
 if ($doSign -and -not (Test-Path -LiteralPath $SignScript)) {
-	Stop-OrWarn "nie znaleziono skryptu podpisu $SignScript (czy istnieje dysk U:?). KSeF.Services.exe nie zostanie podpisany."
+	Stop-OrWarn "nie znaleziono skryptu podpisu $SignScript (czy istnieje dysk U:?). Pliki KSeF.Services.exe nie zostaną podpisane."
 	$doSign = $false
 }
 
 #--- 2. Kompilacja ---
-Write-Step 'Kompilacja Release'
-$running = @(Get-Process -Name 'KSeF.Services' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($buildDir, [StringComparison]::OrdinalIgnoreCase) })
-if ($running) { Stop-Release "program z folderu $buildDir jest uruchomiony (proces $($running.Id -join ', ')). Zakończ go i spróbuj ponownie." }
 New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 Remove-NotesFile
-#Folder jest usuwany w całości, aby do pakietu nie trafiły pliki z wcześniejszych kompilacji
-if (Test-Path -LiteralPath $buildDir) { Remove-Item -LiteralPath $buildDir -Recurse -Force }
+foreach ($variant in $variants) {
+	Write-Step "Kompilacja Release: $($variant.Name)"
+	$buildDir = $variant.Dir
+	$running = @(Get-Process -Name 'KSeF.Services' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$buildDir\", [StringComparison]::OrdinalIgnoreCase) })
+	if ($running) { Stop-Release "program z folderu $buildDir jest uruchomiony (proces $($running.Id -join ', ')). Zakończ go i spróbuj ponownie." }
+	#Folder jest usuwany w całości, aby do pakietu nie trafiły pliki z wcześniejszych kompilacji
+	if (Test-Path -LiteralPath $buildDir) { Remove-Item -LiteralPath $buildDir -Recurse -Force }
 
-#Te same ustawienia, co w FolderProfile.pubxml (tego pliku nie ma w repozytorium). Ostrzeżenia biblioteki MF są pomijane.
-& dotnet publish 'KSeF.Services\KSeF.Services.csproj' -c Release -r win-x64 --self-contained true -o $buildDir -nologo -v quiet -clp:ErrorsOnly
-if ($LASTEXITCODE -ne 0) { Stop-Release 'kompilacja nie powiodła się.' }
+	#Ostrzeżenia biblioteki MF są pomijane
+	$options = $variant.Options
+	& dotnet publish 'KSeF.Services\KSeF.Services.csproj' -c Release -f $variant.Name @options -o $buildDir -nologo -v quiet -clp:ErrorsOnly
+	if ($LASTEXITCODE -ne 0) { Stop-Release "kompilacja $($variant.Name) nie powiodła się." }
 
-$exe = Join-Path $buildDir 'KSeF.Services.exe'
-if (-not (Test-Path -LiteralPath $exe)) { Stop-Release "brak pliku $exe po kompilacji." }
-$info = (Get-Item -LiteralPath $exe).VersionInfo
-if ($info.ProductVersion -ne "$number+$head") { Stop-Release "KSeF.Services.exe ma wersję $($info.ProductVersion), a oczekiwano $number+$head." }
-$runtime = (Get-Content -LiteralPath (Join-Path $buildDir 'KSeF.Services.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0].version
-Write-Host "KSeF.Services.exe: $($info.ProductVersion), środowisko .NET $runtime"
+	$exe = Join-Path $buildDir 'KSeF.Services.exe'
+	if (-not (Test-Path -LiteralPath $exe)) { Stop-Release "brak pliku $exe po kompilacji." }
+	$info = (Get-Item -LiteralPath $exe).VersionInfo
+	if ($info.ProductVersion -ne "$number+$head") { Stop-Release "KSeF.Services.exe ma wersję $($info.ProductVersion), a oczekiwano $number+$head." }
+	#Wersja dołączonego środowiska .NET (w net48 nie ma tego pliku: program używa .NET Framework z Windows)
+	$runtimeConfig = Join-Path $buildDir 'KSeF.Services.runtimeconfig.json'
+	$runtime = if (Test-Path -LiteralPath $runtimeConfig) { ".NET $((Get-Content -LiteralPath $runtimeConfig -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0].version)" } else { '.NET Framework (z Windows)' }
+	Write-Host "KSeF.Services.exe: $($info.ProductVersion), środowisko $runtime"
+}
 
 #--- 3. Podpis cyfrowy ---
 if ($doSign) {
-	Write-Step 'Podpis KSeF.Services.exe'
-	& $SignScript $exe
-	if ($LASTEXITCODE -ne 0) { Stop-Release "podpis nie powiódł się (skrypt $SignScript zwrócił kod $LASTEXITCODE)." }
-	$signature = Get-AuthenticodeSignature -LiteralPath $exe
-	if ($signature.Status -ne 'Valid') { Stop-Release "KSeF.Services.exe nie ma poprawnego podpisu (stan: $($signature.Status), $($signature.StatusMessage))." }
-	if (-not $signature.TimeStamperCertificate) { Stop-Release 'podpis KSeF.Services.exe nie ma znacznika czasu.' }
-	Write-Host ("Podpis poprawny: {0}, znacznik czasu: {1}" -f `
-		$signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false), `
-		$signature.TimeStamperCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)) -ForegroundColor Green
+	foreach ($variant in $variants) {
+		Write-Step "Podpis KSeF.Services.exe: $($variant.Name)"
+		$exe = Join-Path $variant.Dir 'KSeF.Services.exe'
+		& $SignScript $exe
+		if ($LASTEXITCODE -ne 0) { Stop-Release "podpis nie powiódł się (skrypt $SignScript zwrócił kod $LASTEXITCODE)." }
+		$signature = Get-AuthenticodeSignature -LiteralPath $exe
+		if ($signature.Status -ne 'Valid') { Stop-Release "KSeF.Services.exe nie ma poprawnego podpisu (stan: $($signature.Status), $($signature.StatusMessage))." }
+		if (-not $signature.TimeStamperCertificate) { Stop-Release 'podpis KSeF.Services.exe nie ma znacznika czasu.' }
+		Write-Host ("Podpis poprawny: {0}, znacznik czasu: {1}" -f `
+			$signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false), `
+			$signature.TimeStamperCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)) -ForegroundColor Green
+	}
 }
 else {
 	Write-Host ""
-	Write-Host 'UWAGA: KSeF.Services.exe nie jest podpisany.' -ForegroundColor Yellow
+	Write-Host 'UWAGA: pliki KSeF.Services.exe nie są podpisane.' -ForegroundColor Yellow
 }
 
-#--- 4. Plik ZIP ---
+#--- 4. Pliki ZIP ---
 Write-Step 'Pakowanie'
-#Zawartość pakietu: ścieżka w pliku ZIP -> plik na dysku
-$files = [ordered]@{}
-Get-ChildItem -LiteralPath $buildDir -Recurse -File | ForEach-Object {
-	$files['Program/' + $_.FullName.Substring($buildDir.Length + 1).Replace('\', '/')] = $_.FullName
-}
+#Pliki wspólne dla obu wariantów: ścieżka w pliku ZIP -> plik na dysku
+$commonFiles = [ordered]@{}
 #Tylko pliki z repozytorium: w client\JScript\data mogą być klucze prywatne i tokeny
 foreach ($path in Invoke-Git @('-c', 'core.quotepath=off', 'ls-files', '--', 'KSeF.Services/client', 'KSeF.Services/docs/Opis.md')) {
-	$files[$path.Substring('KSeF.Services/'.Length)] = Join-Path $repoRoot $path
+	$commonFiles[$path.Substring('KSeF.Services/'.Length)] = Join-Path $repoRoot $path
 }
-$files['LICENSE.txt'] = Join-Path $repoRoot 'LICENSE.txt'
+$commonFiles['LICENSE.txt'] = Join-Path $repoRoot 'LICENSE.txt'
+Write-Host 'Pliki wspólne:'
+$commonFiles.Keys | ForEach-Object { Write-Host "  $_" }
 
-#Plik ZIP powstaje w folderze Builds; do archiwum w Releases trafia dopiero przy publikacji
-$zip = Join-Path $workDir "KSeF.Services-$version.zip"
-if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
-try {
-	foreach ($name in $files.Keys) {
-		[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $files[$name], $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+#Pliki ZIP powstają w folderze Builds; do archiwum w Releases trafiają dopiero przy publikacji
+$zips = @()
+foreach ($variant in $variants) {
+	$zip = Join-Path $workDir "KSeF.Services-$version-$($variant.Name).zip"
+	if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+	$programFiles = @(Get-ChildItem -LiteralPath $variant.Dir -Recurse -File)
+	$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+	try {
+		foreach ($file in $programFiles) {
+			$name = 'Program/' + $file.FullName.Substring($variant.Dir.Length + 1).Replace('\', '/')
+			[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+		}
+		foreach ($name in $commonFiles.Keys) {
+			[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $commonFiles[$name], $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+		}
 	}
+	finally { $archive.Dispose() }
+	$zips += $zip
+	Write-Host ("Utworzony plik: {0} ({1:N1} MB, plików w Program/: {2})" -f $zip, ((Get-Item -LiteralPath $zip).Length / 1MB), $programFiles.Count)
 }
-finally { $archive.Dispose() }
-#Plików programu jest kilkaset, więc wypisujemy tylko ich liczbę
-$files.Keys | Where-Object { $_ -notlike 'Program/*' } | ForEach-Object { Write-Host "  $_" }
-Write-Host "  Program/ (plików: $(@($files.Keys | Where-Object { $_ -like 'Program/*' }).Count))"
-Write-Host ("Utworzony plik: {0} ({1:N1} MB)" -f $zip, ((Get-Item -LiteralPath $zip).Length / 1MB))
 
 Write-Host ""
 Write-Host "Opis wydania:" -ForegroundColor Cyan
@@ -261,7 +281,7 @@ if ($toPush.Count -gt 0) {
 
 if ($DryRun) {
 	Write-Host ""
-	Write-Host "Tryb -DryRun: niczego nie wysłano na GitHub. Plik ZIP pozostaje w folderze $workDir." -ForegroundColor Yellow
+	Write-Host "Tryb -DryRun: niczego nie wysłano na GitHub. Pliki ZIP pozostają w folderze $workDir." -ForegroundColor Yellow
 	exit 0
 }
 
@@ -269,7 +289,7 @@ if ($DryRun) {
 if (-not $Yes) {
 	Write-Host ""
 	$answer = Read-Host "Wysłać zmiany ($($toPush.Count)) i znacznik $tag oraz opublikować wydanie na GitHub? (t/n)"
-	if ($answer -notmatch '^[tTyY]') { Write-Host "Przerwane. Nic nie zostało wysłane ani opublikowane. Plik ZIP pozostaje w folderze $workDir."; exit 0 }
+	if ($answer -notmatch '^[tTyY]') { Write-Host "Przerwane. Nic nie zostało wysłane ani opublikowane. Pliki ZIP pozostają w folderze $workDir."; exit 0 }
 }
 
 if ($toPush.Count -gt 0) {
@@ -277,13 +297,15 @@ if ($toPush.Count -gt 0) {
 	Invoke-Git @('push', 'origin', "${head}:refs/heads/master") | Out-Null
 }
 
-#Przeniesienie pliku ZIP do Releases (przed znacznikiem, aby błąd nie przerwał publikacji w połowie)
-Write-Step 'Przeniesienie pliku ZIP do Releases'
+#Przeniesienie plików ZIP do Releases (przed znacznikiem, aby błąd nie przerwał publikacji w połowie)
+Write-Step 'Przeniesienie plików ZIP do Releases'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-$releaseZip = Join-Path $outDir (Split-Path -Leaf $zip)
-Move-Item -LiteralPath $zip -Destination $releaseZip -Force
-$zip = $releaseZip
-Write-Host "Plik: $zip"
+$zips = @($zips | ForEach-Object {
+	$releaseZip = Join-Path $outDir (Split-Path -Leaf $_)
+	Move-Item -LiteralPath $_ -Destination $releaseZip -Force
+	Write-Host "Plik: $releaseZip"
+	$releaseZip
+})
 
 Write-Step "Znacznik $tag"
 Invoke-Git @('tag', '-a', $tag, '-m', "Wersja $number", $head) | Out-Null
@@ -291,9 +313,10 @@ Invoke-Git @('push', 'origin', $tag) | Out-Null
 
 Write-Step 'Wydanie na GitHub'
 [IO.File]::WriteAllText($notesFile, $notes, (New-Object Text.UTF8Encoding $false))
-& gh release create $tag $zip --verify-tag --title "KSeF.Services $version" --notes-file $notesFile
+& gh release create $tag @zips --verify-tag --title "KSeF.Services $version" --notes-file $notesFile
 if ($LASTEXITCODE -ne 0) {
-	Stop-Release "utworzenie wydania nie powiodło się. Zmiany i znacznik $tag są już na GitHub; po usunięciu przyczyny uruchom: gh release create $tag `"$zip`" --verify-tag --title `"KSeF.Services $version`" --notes-file `"$notesFile`""
+	$zipList = ($zips | ForEach-Object { '"{0}"' -f $_ }) -join ' '
+	Stop-Release "utworzenie wydania nie powiodło się. Zmiany i znacznik $tag są już na GitHub; po usunięciu przyczyny uruchom: gh release create $tag $zipList --verify-tag --title `"KSeF.Services $version`" --notes-file `"$notesFile`""
 }
 Remove-NotesFile
 Write-Host ""

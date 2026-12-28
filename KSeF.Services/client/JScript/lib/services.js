@@ -85,13 +85,14 @@ function openPipe(open) {
 // Pomocnicza: zwraca folder programu skompilowanego w Visual Studio (gdy jest kilka kompilacji - najnowszej)
 function findServicesFolder() {
 	var bin = fso.BuildPath(scriptFolder(), "..\\..\\bin\\");
-	var folders = [bin + "Release\\net9.0", bin + "Debug\\net9.0"];
+	var files = ["Release\\net48\\KSeF.Services.exe", "Debug\\net48\\KSeF.Services.exe",
+		"Release\\net9.0\\KSeF.Services.dll", "Debug\\net9.0\\KSeF.Services.dll"]; // w net9.0 data *.exe nie zawsze zmienia się po kompilacji
 	var newest = null, newestDate = 0;
-	for (var i = 0; i < folders.length; i++) {
-		var file = fso.BuildPath(folders[i], "KSeF.Services.dll"); // data *.exe nie zawsze zmienia się po kompilacji
+	for (var i = 0; i < files.length; i++) {
+		var file = bin + files[i];
 		if (!fso.FileExists(file)) continue;
 		var date = new Date(fso.GetFile(file).DateLastModified).getTime();
-		if (date > newestDate) { newest = folders[i]; newestDate = date; }
+		if (date > newestDate) { newest = fso.GetParentFolderName(file); newestDate = date; }
 	}
 	if (newest == null) throw new Error("Podaj folder z programem KSeF.Services.exe w argumencie /services");
 	return fso.GetAbsolutePathName(newest);

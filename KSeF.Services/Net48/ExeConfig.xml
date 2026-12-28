@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trafia do pliku KSeF.Services.exe.config. Przekierowania wersji bibliotek (assemblyBinding) dodaje kompilator -->
+<configuration>
+  <startup>
+    <supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.8" />
+  </startup>
+  <runtime>
+    <!-- Pozwala wczytać biblioteki programu z udziału sieciowego oraz pliki oznaczone przez Windows jako pobrane z Internetu -->
+    <loadFromRemoteSources enabled="true" />
+  </runtime>
+</configuration>

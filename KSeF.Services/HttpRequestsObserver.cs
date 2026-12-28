@@ -36,6 +36,11 @@ namespace KSeF.Services
 
 		private sealed class HttpHandlerDiagnosticListener(ILogger logger) : IObserver<KeyValuePair<string, object?>>
 		{
+#if NETFRAMEWORK
+			private const string EVENT_SOURCE = "KSeF.Services.Net48.HttpCompatHandler", EVENT_ASSEMBLY = "KSeF.Services";
+#else
+			private const string EVENT_SOURCE = "System.Net.Http.DiagnosticsHandler", EVENT_ASSEMBLY = "System.Net.Http"; //klasa wewnętrzna .NET
+#endif
 			private const int MAX_CONTENT_LENGTH = 8192; //zawartość dłuższa od tej granicy (w bajtach) nie jest wpisywana do logu
 
 			private static readonly Func<object, HttpRequestMessage> RequestAccessor = CreateGetRequest();
@@ -185,14 +190,14 @@ namespace KSeF.Services
 #pragma warning disable IDE0350 // Use implicitly typed lambda
 			private static Func<object, HttpRequestMessage> CreateGetRequest()
 			{
-				var requestDataType = Type.GetType("System.Net.Http.DiagnosticsHandler+ActivityStartData, System.Net.Http", throwOnError: true);
+				var requestDataType = Type.GetType(EVENT_SOURCE + "+ActivityStartData, " + EVENT_ASSEMBLY, throwOnError: true);
 				var requestProperty = requestDataType?.GetProperty("Request");
 				return (object o) => (HttpRequestMessage)requestProperty?.GetValue(o);
 			}
 
 			private static Func<object, HttpResponseMessage> CreateGetResponse()
 			{
-				var requestDataType = Type.GetType("System.Net.Http.DiagnosticsHandler+ActivityStopData, System.Net.Http", throwOnError: true);
+				var requestDataType = Type.GetType(EVENT_SOURCE + "+ActivityStopData, " + EVENT_ASSEMBLY, throwOnError: true);
 				var requestProperty = requestDataType?.GetProperty("Response");
 				return (object o) => (HttpResponseMessage) requestProperty?.GetValue(o);
 			}

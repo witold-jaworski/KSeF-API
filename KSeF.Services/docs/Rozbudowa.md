@@ -7,6 +7,9 @@ Dodanie obsługi nowego żądania polega na dodaniu do kodu programu nowej klasy
 > [!TIP]
 > Można stworzyć klasy, które obsługują kilka różnych żądań. Wtedy umieść nad nimi dodatkowe atrybuty *[HandlesRequest()]*, każdy z symbolem dodatkowego żądania.
 
+> [!IMPORTANT]
+> Program jest kompilowany w dwóch wariantach: .NET 9.0 i .NET Framework 4.8. Nowy kod musi się kompilować w obu. Jeżeli w .NET Framework brakuje jakiejś metody, dodaj jej odpowiednik do pliku *Compat.cs* lub folderu *Net48*, a nie wprost do klasy żądania.
+
 Klasę obsługi żądania można stworzyć stworzyć jako rozszerzenie abstrakcyjnej klasy **HandlerBase**. Ta klasa implementuje *IRequestHandler* i inicjalizuje wewnętrzne pola obiektu dostępne dla klasy potomnej:
 * **_request**: tekst żądania (przydatny, gdy klasa obsługuje więcej niż jedno).
 * **_ksefClient**: serwis *IKSeFClient*, do wywołania żądania. Jest = _null_, gdy pracujesz w trybie _"Local:"_ ("Loca:TEST", "Local:DEMO", itd - por. opis argumentów programu).

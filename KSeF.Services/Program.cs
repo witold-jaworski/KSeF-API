@@ -120,6 +120,10 @@ namespace KSeF.Services
 			//Usuwam domyślne logowanie żądań HTTP, bo jest nieadekwatne dla potrzeb użytkowników tej aplikacji
 			//(zaimplementowałem własne - por. klasa HttpRequestObserver, wykorzystywana przez serwis Worker)
 			builder.Services.ConfigureHttpClientDefaults(configure => configure.RemoveAllLoggers());
+#if NETFRAMEWORK
+			Net48.HttpSettings.Apply();
+			Net48.HttpCompatHandler.AddToAllClients(builder.Services); //m.in. zgłasza żądania HTTP klasie HttpRequestsObserver
+#endif
 			
 			//Wstawiamy nasze serwisy: 
 			builder.Services.AddHostedService<Worker>();
@@ -291,7 +295,7 @@ namespace KSeF.Services
 			
 			logger?.LogDebug("Waiting for connection on {dir} pipe named '{Pipe}'...", forInput ? "input" : "output", name);
 
-				await pipe.WaitForConnectionAsync(stoppingToken);   //Czeka na skrypt: albo Set p = fso.CreateTextFile("\\.\pipe\{pipeName}.in",True,True) gdy forInput = true
+				await Compat.WaitForConnectionAsync(pipe, stoppingToken); //Czeka na skrypt: albo Set p = fso.CreateTextFile("\\.\pipe\{pipeName}.in",True,True) gdy forInput = true
 																	// albo Set c = fso.OpenTextFile("\\.\pipe\{pipeName}.out",ForReading) gdy forInput = false
 
 			logger?.LogInformation("Client connected to {dir} pipe named '{Pipe}'", forInput ? "input" : "output", name);

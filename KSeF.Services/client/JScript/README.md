@@ -13,7 +13,7 @@ cscript download-invoices.wsf /services:"C:\folder z programem"
 cscript collective-identifier.wsf /services:"C:\folder z programem"
 cscript offline-qr.wsf /services:"C:\folder z programem"
 ```
-Jeżeli program skompilowałeś samodzielnie, możesz pominąć argument */services*: skrypt użyje najnowszej kompilacji (Debug lub Release). Opis wszystkich argumentów wyświetla np. `cscript auth-certificate.wsf /?`.
+Jeżeli program skompilowałeś samodzielnie, możesz pominąć argument */services*: skrypt użyje najnowszej kompilacji (Debug lub Release, *net48* lub *net9.0*). Opis wszystkich argumentów wyświetla np. `cscript auth-certificate.wsf /?`.
 
 >[!NOTE]
 >Nie uruchamiaj plików *\*.wsf* dwukrotnym kliknięciem myszki. Windows użyje wtedy programu *wscript.exe*, który wyświetla każdy komunikat skryptu w osobnym oknie dialogowym. Można je wszystkie przeklikać, ale po co?

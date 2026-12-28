@@ -133,7 +133,7 @@ namespace KSeF.Services.Api
 		// Zwraca listę buforów podzielonych na części.
 		protected static List<byte[]> Split(byte[] input, int partCount)
 		{
-			ArgumentNullException.ThrowIfNull(input);
+			Compat.ThrowIfNull(input);
 			if (partCount <= 0) return [];
 			//ArgumentOutOfRangeException.ThrowIfNegativeOrZero(partCount);
 
@@ -165,9 +165,9 @@ namespace KSeF.Services.Api
 			ICryptographyService crypto,
 			int partCount = 1)
 		{
-			ArgumentNullException.ThrowIfNull(zipBytes);
-			ArgumentNullException.ThrowIfNull(encryption);
-			ArgumentNullException.ThrowIfNull(crypto);
+			Compat.ThrowIfNull(zipBytes);
+			Compat.ThrowIfNull(encryption);
+			Compat.ThrowIfNull(crypto);
 
 			var rawParts = Split(zipBytes, partCount);
 

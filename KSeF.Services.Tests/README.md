@@ -3,12 +3,21 @@ Testy uruchamiają skompilowany program *KSeF.Services.exe* i wysyłają do nieg
 
 Uruchomienie (w folderze rozwiązania): `dotnet test KSeF.Services.Tests`, albo okno *Test Explorer* w Visual Studio.
 
+Program ma dwa warianty: *net48* i *net9.0*. Kompilacja testów tworzy oba, a jedno uruchomienie sprawdza jeden z nich: domyślnie *net48*. Drugi wskaż zmienną środowiskową:
+```powershell
+$env:KSEF_SERVICES_FOLDER = "net9.0"
+dotnet test KSeF.Services.Tests
+$env:KSEF_SERVICES_FOLDER = $null
+```
+Po zmianach w programie uruchom testy dla obu wariantów, jeden po drugim (korzystają z tych samych danych roboczych).
+
 ## Dane robocze
 Testy zapisują je w folderze *KSeF.Services.Tests\data*, który jest ignorowany przez Git (zawiera klucz prywatny i token):
 * *seal.pem*: testowa pieczęć firmowa, tworzona poleceniem *#CreateTestSeal*. Jest ważna przez rok, potem testy utworzą nową.
 * *refreshToken.json*: refresh token z ostatniego uwierzytelnienia. 
 * *certs*: klucze publiczne KSeF.
 * *logs*: dzienniki KSeF.Services (przydatne, gdy test się nie powiedzie).
+* *certificates*, *packages*: pliki tworzone przez *CertificateTests.cs* i *FakeServerTests.cs* (fikcyjne certyfikaty i faktury).
 * *jscript*: to samo dla testów przykładowych skryptów (por. niżej).
 
 Każdy z tych plików można usunąć: zostanie odtworzony przy następnym uruchomieniu testów.
@@ -34,7 +43,7 @@ Klasy z folderu *Connector* uruchamiają KSeF.Services i rozmawiają z nim dokł
 Dane robocze tych testów są w folderze *data\connector*. Pliki z podfolderu *source* to wzory faktur, a *Wyniki testów* zawiera pliki z ostatniego uruchomienia.
 
 ### Porównanie wersji programu
-Te same testy można wykonać na innej, np. opublikowanej wersji programu. Wpisz jej folder w zmienną środowiskową:
+Te same testy można wykonać na innej, np. opublikowanej wersji programu. Wpisz jej folder (zamiast nazwy wariantu) w zmienną środowiskową:
 ```powershell
 $env:KSEF_SERVICES_FOLDER = "C:\Programy\KSeF.Services"
 dotnet test KSeF.Services.Tests --filter "FullyQualifiedName~Tests.Connector"
@@ -42,6 +51,12 @@ $env:KSEF_SERVICES_FOLDER = $null
 ```
 * Podfolder *responses* zawiera dla każdej wersji plik z budową odpowiedzi: nazwami pól, typami i formatami dat (bez danych). Porównaj dwa takie pliki, aby znaleźć różnice, których nie wykryły testy. Porównuj pliki z pełnych przebiegów: każde uruchomienie zastępuje plik swojej wersji.
 * Plik *encrypted.json* tworzy pierwsza sprawdzana wersja, a kolejne muszą go odczytać. Odczyta go tylko to samo konto Windows na tym samym komputerze.
+
+## Certyfikaty i klucze prywatne
+*CertificateTests.cs* sprawdza odczyt i zapis certyfikatów: PEM (klucze PKCS#8, PKCS#1 i SEC1), PFX i P12, z hasłem i bez, z kluczami RSA i ECDSA, a także podpis XAdES i błędy (np. złe hasło, klucz od innego certyfikatu). Wzorcem jest .NET 9, w którym działają testy. Wariant *net48* ma do tych operacji własny kod (folder *KSeF.Services\Net48*). Testy działają w trybie `Local:TEST`.
+
+## Żądania sprawdzane na lokalnym serwerze
+*FakeServerTests.cs* nie łączy się z KSeF: odpowiedzi przygotowuje sam test. Sprawdza to, czego nie da się wymusić w środowisku TEST: paczki faktur w różnych odmianach formatów ZIP i TAR.GZ, połączenie wydanego certyfikatu KSeF z kluczem prywatnym (*CompleteKSeFCertificate*) i treść żądań ogólnych.
 
 ## Dziennik żądań HTTP
 *HttpLogTests.cs* nie łączy się z KSeF. Uruchamia program z adresem lokalnego serwera, który udaje KSeF: odpowiada powoli i w porcjach, tak jak prawdziwy serwer. Sprawdza, czy przy dzienniku na poziomie *Trace* odpowiedź dociera do programu nienaruszona, a długa treść nie trafia do dziennika. Wymaga kluczy publicznych KSeF w folderze *data\certs*, więc uruchom najpierw dowolny inny test. Dziennik programu zapisuje w podfolderze *data\logs\http-trace*.
@@ -56,7 +71,7 @@ a potem, w PowerShellu otwartym **jako administrator**, wpisz:
 .\KSeF.Services.Tests\Session0\Test-Sessions.ps1
 ```
 Skrypt tworzy tymczasowe zadania w Harmonogramie (folder *KSeF.Services.Tests*) i kopię programu w *%ProgramData%*, a na koniec je usuwa. Parametry:
-* `-Services <folder>`: folder z programem. Domyślnie najnowsza kompilacja (Debug lub Release).
+* `-Services <folder>`: folder z programem. Domyślnie najnowsza kompilacja (Debug lub Release, *net48* lub *net9.0*).
 * `-WithPassword`: dodatkowy wariant z zadaniem, które ma zapisane hasło użytkownika. Windows zapyta o nie w oddzielnym oknie.
 * `-CurrentSessionOnly`: sprawdza tylko aktualną sesję. Nie wymaga uprawnień administratora i nie tworzy zadań.
 

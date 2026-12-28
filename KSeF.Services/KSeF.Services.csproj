@@ -1,18 +1,31 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- Dwa warianty programu ze wspólnego kodu. Zamienniki API, których nie ma w .NET Framework: folder Net48, plik Compat.cs -->
+    <TargetFrameworks>net48;net9.0</TargetFrameworks>
+    <LangVersion>13</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-KSeF.Services-9ce86c9c-cf40-4880-b555-711f0cc90d72</UserSecretsId>
     <!-- <VersionPrefix>alpha-</VersionPrefix> --> <!-- z tym elementem lepiej nie eksperymentuj, bo to może *zepsuć kompilację* -->
-    <ProductVersion>1.0.1.0</ProductVersion>
+    <ProductVersion>1.1.0.0</ProductVersion>
     <FileVersion>$(VersionPrefix)$(ProductVersion)</FileVersion>
     <AssemblyVersion>$(VersionPrefix)$(ProductVersion)</AssemblyVersion>
     <InformationalVersion>$(ProductVersion)</InformationalVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- W properties *.exe to "Product version". Dowolny tekst -->
     <!-- Dane robocze przykładów JScript (m.in. *.json, które SDK dołącza domyślnie) nie należą do projektu -->
     <DefaultItemExcludes>$(DefaultItemExcludes);client\JScript\data\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PlatformTarget>x64</PlatformTarget>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <!-- Szablon pliku KSeF.Services.exe.config -->
+    <AppConfig>Net48\ExeConfig.xml</AppConfig>
+    <!-- Bez bibliotek natywnych SkiaSharp dla innych systemów (ok. 200 MB). Wersję Windows x64 dodaje sam NuGet -->
+    <ShouldIncludeNativeSkiaSharp>False</ShouldIncludeNativeSkiaSharp>
+    <!-- Biblioteki .NET Framework nie mają oznaczeń "nullable", więc ostrzeżenia o null byłyby tu fałszywe. Tę kontrolę wykonuje kompilacja net9.0 -->
+    <NoWarn>$(NoWarn);nullable</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,10 +42,36 @@
     <Using Include="System.Diagnostics" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Typy, których używa kompilator C# 13 (np. required, init, zakresy). Ta sama wersja, co w KSeF.Client -->
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <!-- Dla net9.0 dodaje je szablon Worker Service (ImplicitUsings) -->
+    <Using Include="System.Net.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <!-- Pliki tylko dla wariantu net48 -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <Compile Remove="Net48\**" />
+  </ItemGroup>
+
   <!-- Pomija przy publikacji symbole debugowania biblioteki SkiaSharp (ok. 90 MB), dołączane przez jej pakiet NuGet -->
   <Target Name="SkipSkiaSharpSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- To samo dla zwykłej kompilacji net48 (w net9.0 ten plik nie jest kopiowany) -->
+  <Target Name="SkipSkiaSharpSymbolsOnBuild" AfterTargets="ResolveAssemblyReferences" Condition="'$(TargetFramework)' == 'net48'">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
     </ItemGroup>
   </Target>
 </Project>

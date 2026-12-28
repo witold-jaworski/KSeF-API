@@ -44,10 +44,11 @@ if (-not $CurrentSessionOnly) {
 	$shells = Get-CimInstance Win32_Process -Filter "Name = 'explorer.exe'" | ForEach-Object { (Invoke-CimMethod $_ -MethodName GetOwnerSid).Sid }
 	if ($shells -notcontains $me) { throw "Konto $($identity.Name) nie jest zalogowane na pulpicie. Uruchom skrypt na koncie, którego używasz na co dzień." }
 }
-# Zwraca folder z najnowszą kompilacją projektu (Debug lub Release)
+# Zwraca folder z najnowszą kompilacją projektu (Debug lub Release, net48 lub net9.0)
 function Find-Build([string]$Project) {
-	$newest = 'Release', 'Debug' | ForEach-Object { Join-Path $solution "$Project\bin\$_\net9.0\$Project.dll" } |
-		Where-Object { Test-Path $_ } | Get-Item | Sort-Object LastWriteTime | Select-Object -Last 1
+	# W net48 nie ma pliku *.dll, a w net9.0 data *.exe nie zawsze zmienia się po kompilacji
+	$newest = 'Release', 'Debug' | ForEach-Object { "$_\net48\$Project.exe", "$_\net9.0\$Project.dll" } |
+		ForEach-Object { Join-Path $solution "$Project\bin\$_" } | Where-Object { Test-Path $_ } | Get-Item | Sort-Object LastWriteTime | Select-Object -Last 1
 	if (-not $newest) { throw "Nie znaleziono skompilowanego programu $Project. Skompiluj najpierw całe rozwiązanie: dotnet build KSeF-API.sln" }
 	return $newest.DirectoryName
 }

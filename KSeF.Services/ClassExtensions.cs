@@ -242,7 +242,7 @@ namespace KSeF.Services
 		//Opracowany przez Claude AI.
 		public static object Parse(string input)
 		{
-			ArgumentNullException.ThrowIfNull(input);
+			Compat.ThrowIfNull(input);
 
 			string json = ApostrophesToJson(input);
 			JsonDocument doc;
@@ -299,7 +299,7 @@ namespace KSeF.Services
 		{
 			if (elm.TryGetInt32(out int i)) return i;
 			if (elm.TryGetInt64(out long l)) return l;
-			return elm.GetDouble();
+			return Compat.JsonDouble(elm.GetDouble());
 		}
 
 
@@ -364,7 +364,7 @@ namespace KSeF.Services
 			char c = input[start + 1];
 			if (c == 'u')
 				return start + UNICODE_LENGTH <= input.Length
-					&& input.AsSpan(start + 2, UNICODE_LENGTH - 2).IndexOfAnyExcept("0123456789abcdefABCDEF") < 0 ? UNICODE_LENGTH : 0;
+					&& input.Substring(start + 2, UNICODE_LENGTH - 2).All(Uri.IsHexDigit) ? UNICODE_LENGTH : 0;
 			return "'\"\\/bfnrt".Contains(c) ? 2 : 0;
 		}
 
@@ -455,7 +455,7 @@ namespace KSeF.Services
 		//Działa także dla niepoprawnego JSON: wartość bez ogranicznika końcowego jest maskowana do końca tekstu.
 		//Pomija wartości null oraz zagnieżdżone obiekty i listy (ale przeszukuje ich wnętrza).
 		private readonly static Regex _restrictedFieldsRegex = new(
-			@"(?<head>(?<q>\\""|""|')(?<field>" + string.Join('|', _hiddenFields.Concat(_maskedFields)) + @")\k<q>\s*:\s*)" +
+			@"(?<head>(?<q>\\""|""|')(?<field>" + string.Join("|", _hiddenFields.Concat(_maskedFields)) + @")\k<q>\s*:\s*)" +
 			@"(?:(?<open>\\"")(?<value>(?>\\\\\\""|\\\\\\\\|(?!\\"").)*)(?<close>\\""|\z)" +
 			@"|(?<open>"")(?<value>(?>[^""\\]+|\\.)*)(?<close>""|\\?\z)" +
 			@"|(?<open>')(?<value>(?>[^']+|'')*)(?<close>'|\z)" +

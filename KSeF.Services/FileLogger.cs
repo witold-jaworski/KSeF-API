@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -29,7 +28,7 @@ namespace KSeF.Services
 				if (_folderPath == NONE) return false;
 				
 				_folderPath = Program.FullPath(_folderPath);
-				if (!Path.Exists(_folderPath)) _folderPath = NONE; //Wyłacz logowanie, jeżeli wskazany folder nie istnieje
+				if (!Compat.PathExists(_folderPath)) _folderPath = NONE; //Wyłacz logowanie, jeżeli wskazany folder nie istnieje
 				else //Inicjalizujemy ścieżkę do pliku logu
 				{
 					_filePath = Path.GetFullPath(Path.Combine(_folderPath, DateTime.Now.ToString("yyyy-MM-dd") + "_log.txt"));

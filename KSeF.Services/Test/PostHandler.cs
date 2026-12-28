@@ -12,7 +12,7 @@ namespace KSeF.Services.Test
 	[HandlesRequest("/posts")]
 	internal class PostHandler: DefaultHandler, IRequestHandler
 	{
-		protected HttpMethod _method = HttpMethod.Connect;	//coś trzeba wpisać, aby nie było błędu - wpisuję metode, której na pewno nie użyję
+		protected HttpMethod _method = HttpMethod.Trace;	//coś trzeba wpisać, aby nie było błędu - wpisuję metode, której na pewno nie użyję
 		protected ExpandoObject? _data = null;				//Odczytane dane
 
 		//Assign - obsługa z klasy bazowej

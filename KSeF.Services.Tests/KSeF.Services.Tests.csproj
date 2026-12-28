@@ -12,20 +12,23 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" /> <!-- CertificateTests: kontrola podpisów XML -->
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Testy uruchamiają gotowy plik KSeF.Services.exe, więc ten projekt ma być tylko wcześniej skompilowany (bez dołączania jego *.dll) -->
+  <!-- Testy uruchamiają gotowy plik KSeF.Services.exe, więc ten projekt ma być tylko wcześniej skompilowany (bez dołączania jego *.dll),
+       w obu wariantach (net48, net9.0). Stąd UndefineProperties="TargetFramework" -->
   <ItemGroup>
-    <ProjectReference Include="..\KSeF.Services\KSeF.Services.csproj" ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all" />
+    <ProjectReference Include="..\KSeF.Services\KSeF.Services.csproj" ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all"
+                      SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
   </ItemGroup>
 
   <!-- Ścieżki przekazywane do kodu testów (por. TestSettings.cs) -->
   <ItemGroup>
-    <AssemblyMetadata Include="ServicesFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\bin\$(Configuration)\$(TargetFramework)" />
+    <AssemblyMetadata Include="BuildFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\bin\$(Configuration)" />
     <AssemblyMetadata Include="ScriptsFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\client\JScript" />
     <AssemblyMetadata Include="DataFolder" Value="$(MSBuildProjectDirectory)\data" />
   </ItemGroup>
