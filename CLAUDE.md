@@ -17,6 +17,7 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 - `KSeF.Services/Api/Local/` – żądania lokalne (bez wywołań KSeF): certyfikaty, podpis XAdES, kodowanie, QR.
 - `KSeF.Services/client/JScript/` – przykłady Klienta, które mają uczyć użytkowników: w `*.wsf` kompletny przebieg z komentarzami (nazwy i argumenty żądań), w `lib/*.js` tylko kod pomocniczy. Pliki `*.js`: UTF-8 bez BOM, polskie litery wyłącznie w komentarzach. Każdy przebieg ma test w `KSeF.Services.Tests/JScriptTests.cs`.
 - `KSeF.Services/Compat.cs` – operacje, które w obu wariantach wymagają innego kodu (`#if NETFRAMEWORK`). `KSeF.Services/Net48/` – odpowiedniki klas .NET 9, kompilowane tylko w `net48` (PEM, PKCS#8, TAR, HTTP, potoki). Różnice między wariantami umieszczaj tam, a nie w klasach żądań. Wyjątki i komunikaty mają być takie, jak w .NET 9.
+- `KSeF.Services/Startup.cs` – początek programu (`Main`): otwiera równolegle biblioteki z listy `KSeF.Services/Preload/<wariant>.txt`, co przyspiesza pierwszy start z udziału sieciowego (wyłącza to parametr `--Preload false`). Nie może używać klas z bibliotek programu. Po zmianie pakietów lub wersji .NET uruchom `PreloadTests`, także dla opublikowanego `net9.0`, i dopisz do listy brakujące nazwy.
 - Dodawanie nowego żądania: `KSeF.Services/docs/Rozbudowa.md`.
 
 ## Budowanie i testowanie

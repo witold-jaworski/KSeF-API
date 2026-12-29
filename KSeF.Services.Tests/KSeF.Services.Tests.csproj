@@ -30,6 +30,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="BuildFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\bin\$(Configuration)" />
     <AssemblyMetadata Include="ScriptsFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\client\JScript" />
+    <AssemblyMetadata Include="PreloadFolder" Value="$(MSBuildProjectDirectory)\..\KSeF.Services\Preload" />
     <AssemblyMetadata Include="DataFolder" Value="$(MSBuildProjectDirectory)\data" />
   </ItemGroup>
 

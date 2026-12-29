@@ -61,6 +61,16 @@ $env:KSEF_SERVICES_FOLDER = $null
 ## Dziennik żądań HTTP
 *HttpLogTests.cs* nie łączy się z KSeF. Uruchamia program z adresem lokalnego serwera, który udaje KSeF: odpowiada powoli i w porcjach, tak jak prawdziwy serwer. Sprawdza, czy przy dzienniku na poziomie *Trace* odpowiedź dociera do programu nienaruszona, a długa treść nie trafia do dziennika. Wymaga kluczy publicznych KSeF w folderze *data\certs*, więc uruchom najpierw dowolny inny test. Dziennik programu zapisuje w podfolderze *data\logs\http-trace*.
 
+## Biblioteki otwierane przy starcie
+*PreloadTests.cs* sprawdza, czy na liście *KSeF.Services\Preload\\<wariant\>.txt* są wszystkie biblioteki z folderu programu, które wczytuje on podczas startu (w trybie `Local:TEST` i `TEST`). Program otwiera je równolegle na samym początku (por. *Startup.cs*), aby szybciej uruchamiać się z udziału sieciowego. Gdy test się nie powiedzie, dopisz do listy nazwy, które wymienia. Drugi test sprawdza wyłączanie tego mechanizmu parametrem *--Preload*.
+
+Kompilacja *net9.0* korzysta ze środowiska .NET zainstalowanego na komputerze, więc test nie sprawdza jego bibliotek. Po zmianie wersji .NET lub pakietów wykonaj go także dla opublikowanego programu:
+```powershell
+$env:KSEF_SERVICES_FOLDER = "$PWD\KSeF.Services\bin\Release\net9.0\publish\win-x64"
+dotnet test KSeF.Services.Tests --filter "FullyQualifiedName~PreloadTests"
+$env:KSEF_SERVICES_FOLDER = $null
+```
+
 ## Test w różnych sesjach i na różnych kontach Windows
 Skrypt *Session0\Test-Sessions.ps1* sprawdza, czy KSeF.Services działa także poza zwykłą sesją użytkownika, np. w zadaniach Harmonogramu z opcją "Run whether user is logged on or not" (sesja 0) lub na koncie SYSTEM. Wykonuje wyłącznie polecenia lokalne, bez połączenia z KSeF. Nie jest częścią `dotnet test`: trzeba go uruchomić samodzielnie. Najpierw skompiluj całe rozwiązanie:
 ```powershell

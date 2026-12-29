@@ -56,6 +56,11 @@
     <Using Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 
+  <!-- Lista bibliotek, które program otwiera na samym początku (por. Startup.cs) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Preload\$(TargetFramework).txt" LogicalName="Preload.txt" />
+  </ItemGroup>
+
   <!-- Pliki tylko dla wariantu net48 -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <Compile Remove="Net48\**" />

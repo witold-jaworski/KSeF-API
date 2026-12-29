@@ -41,8 +41,8 @@ namespace KSeF.Services
 
 		//------------------------------------------------------------------------------------------------------------
 
-		//Procedura główna [jakby ktoś nie wiedział :)]
-        public static void Main(string[] args)
+		//Procedura główna, wywoływana przez Startup.Main()
+        internal static void Run(string[] args)
         { 
 			Console.WriteLine(String.Format(ScreenHeader.Replace('\t',' '), ProgramVersion())); //Przedstawmy się!
 

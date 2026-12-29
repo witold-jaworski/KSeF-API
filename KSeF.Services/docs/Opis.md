@@ -106,7 +106,7 @@ Każdy z tych potoków może obsłużyć tylko jedno połączenie (tzn. z instan
 
 Potoki może otworzyć tylko program działający na tym samym koncie Windows, co serwer (oraz na koncie administratora lub SYSTEM). Jeżeli serwer działa z uprawnieniami administratora, to Klient także musi je mieć. Te warunki są zawsze spełnione, gdy Klient sam uruchamia serwer w zwykły sposób, także w zadaniu Harmonogramu działającym bez zalogowanego użytkownika.
 
- Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale z dysku sieciowego może trwać od kilku do kilkudziesięciu sekund (por. [Warianty programu](#warianty-programu)). (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku wariantu *net9.0* oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB (w wariancie *net48*: poniżej 30MB).
+ Uruchomienie serwera z dysku lokalnego powinno trwać krócej niż sekundę, ale pierwsze uruchomienie z dysku sieciowego może trwać ok. 2 sekund, a gdy sieć jest wolna - nawet kilkadziesiąt (por. [Warianty programu](#warianty-programu)). (Program jest skompilowany jako całość bez zewnętrznych zależności, co w przypadku wariantu *net9.0* oznacza konieczność załadowania podczas startu ok. 30 MB powiązanych komponentów *.dll*). Zużycie pamięci na dane jest poniżej 15MB (w wariancie *net48*: poniżej 30MB).
  
  Sugerowany scenariusz to uruchamianie i kończenie *Ksef.Services* wraz programem Klienta.
 
@@ -133,8 +133,8 @@ Czas od uruchomienia programu do gotowości na polecenia, zmierzony na jednym ko
 | Folder programu | **net48** | **net9.0** |
 |---|---|---|
 | Dane pobierane z udziału przy pierwszym starcie | 3,6 MB | 29 MB |
-| Udział sieciowy, szybka sieć: pierwszy start / następny | 6,5 s / 0,5 s | 8 s / 0,3 s |
-| Udział sieciowy, sieć 10 Mbit/s: pierwszy start / następny | 10 s / 0,5 s | 32 s / 31 s |
+| Udział sieciowy, szybka sieć: pierwszy start / następny | 2,2 s / 0,5 s | 2,4 s / 0,3 s |
+| Udział sieciowy, sieć 10 Mbit/s: pierwszy start / następny | 5 s / 0,5 s | 27 s / 25 s |
 | Dysk lokalny: następny start | 0,4 s | 0,3 s |
 
 Klient, który uruchamia program z wolnego udziału, powinien odpowiednio długo czekać na otwarcie potoków.
@@ -194,6 +194,10 @@ Domyślnie to dwa specjalne znaki ASCII: "CR": 3, "LF": 2.
 
 Parametr opcjonalny. Max. częstotliwość wpisywania stanu programu w potok *.sta*. (Możesz się do niej zbliżyć, gdy odczytujesz z niego co chwila, w pętli). Wyrażona w Hz , czyli "ile razy na sekundę". Domyślnie: 5. 
 
+**--Preload**:<a name="ref-preload"></a>
+
+Parametr opcjonalny, działa tylko w linii poleceń (wpisany w plik konfiguracji jest ignorowany). Domyślnie: *true*. Program na samym początku otwiera swoje biblioteki (*.dll*) w kilku wątkach naraz, co przyspiesza pierwsze uruchomienie z udziału sieciowego. Wartość *false* wyłącza to działanie: biblioteki wczytuje wtedy tylko .NET, jedną po drugiej. Użyj jej, gdy podejrzewasz, że takie otwieranie plików przeszkadza np. programowi antywirusowemu. Wyłączenie jest odnotowywane w dzienniku.
+
 --**Settings**<a name="ref-settings"></a>
 
 Parametr opcjonalny. Ścieżka do pliku _*.json_ z konfiguracją programu. Może być określona względem pliku Ksef.Services.exe. Może się kończyć na "\\*", jeżeli nazwa pliku konfiguracji to domyślne _**Ksef.Services.json**_. Wartość domyślna: "..\\\*" oznacza, że program będzie szukać pliku *Ksef.Services.json* "na zewnątrz" (..\\) folderu programu. Jeżeli we wskazanym miejscu nie ma pliku z konfiguracją - program przechodzi nad tym "do porządku dziennego" i podstawia dla wszystkich parametrów nie podanych w linii poleceń wartości domyślne. Jeżeli plik istnieje - jego ustawienia nadpisują wcześniejsze źródła informacji (zmienne środowiskowe, pliki *appsettings.json* itp.). Pierwszeństwo przed nim mają tylko argumenty podane w linii poleceń.
@@ -216,7 +220,7 @@ Ksef.Services.exe --PipesPrefix "7781455" --TargetUrl "https://jsonplaceholder.t
 <a name="plik-z-konfiguracja-programu"></a>
 ## Plik z konfiguracją programu
 
-Plik z konfiguracją programu domyślnie nosi nazwę *KSeF.Services.json* (por. opis argumentu *--Settings*, [powyżej](#ref-settings)). Można w nim na stałe wpisać każdy z argumentów programu (oprócz *--Settings*). Argument podany także w linii poleceń ma pierwszeństwo przed wartością z pliku:<a name="ref-eol-example"></a>
+Plik z konfiguracją programu domyślnie nosi nazwę *KSeF.Services.json* (por. opis argumentu *--Settings*, [powyżej](#ref-settings)). Można w nim na stałe wpisać każdy z argumentów programu (oprócz *--Settings* i *--Preload*). Argument podany także w linii poleceń ma pierwszeństwo przed wartością z pliku:<a name="ref-eol-example"></a>
 ```json
 {
   "LogsFolder":"..\\logs",
@@ -3343,6 +3347,7 @@ różne struktury udostępniane przez ToDo. Na przykład, poniżej przedstawiam 
 2026-12-28
 * Program jest teraz publikowany w dwóch [wariantach](#warianty-programu): *net48* (dla .NET Framework 4.8, który jest częścią Windows; mały folder programu) i *net9.0* (z dołączonym środowiskiem .NET 9, taki jak dotychczas). Każdy ma oddzielny plik ZIP.
 * Polecenia, ich argumenty i rezultaty nie zmieniły się. Wariant *net9.0* działa tak samo, jak wersja 1.0.1.0, a kilka różnic w wariancie *net48* opisuje sekcja [Warianty programu](#warianty-programu).
+* Szybszy pierwszy start z udziału sieciowego (oba warianty): program otwiera na początku swoje biblioteki równolegle, dzięki czemu program antywirusowy nie sprawdza ich jedna po drugiej. Można to wyłączyć nowym parametrem [--Preload](#ref-preload).
 * Przykłady [client/JScript](../client/JScript/README.md): bez argumentu */services* skrypty używają najnowszej kompilacji dowolnego wariantu.
 
 ## wersja 1.0.1.0

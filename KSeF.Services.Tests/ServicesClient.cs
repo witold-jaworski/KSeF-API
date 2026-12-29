@@ -28,6 +28,11 @@ namespace KSeF.Services.Tests
 		private StreamReader? _output; //potok *.out
 		private StreamWriter? _input;  //potok *.in
 
+		public int ProcessId => _process.Id;
+
+		//Teksty z konsoli programu (komplet: po DisposeAsync)
+		public string ConsoleText { get { lock (_console) return _console.ToString(); } }
+
 		private ServicesClient(Process process) { _process = process; }
 
 		//Uruchamia program i otwiera potoki

@@ -22,6 +22,7 @@ namespace KSeF.Services
 		protected override async Task ExecuteAsync(CancellationToken stopToken)
         {
 			_logger?.LogInformation("Target server: '{server}', current user: '{user}'", Program.Config["TargetUrl"], Environment.UserName); //Informacyjnie
+			if (!Startup.IsPreloading) _logger?.LogInformation("Parallel preloading of program libraries is switched off"); //por. parametr --Preload
 
 			StreamWriter pipeOut = (StreamWriter) await Program.CreateNamedPipeAsync(".out", stopToken, logger : _logger);
 			//pierwsze await przekazało sterowanie do inicjalizacji następnego serwisu (Indicator)
