@@ -45,23 +45,28 @@ namespace KSeF.Services.Tests
 		//Zwraca rezultat GetAccessTokens
 		public async Task<JsonElement> AuthenticateAsync()
 		{
-			var certificatePem = await GetSealAsync();
+			var tokens = await AuthenticateAsync(TestSettings.NIP, await GetSealAsync());
+			File.WriteAllText(TestSettings.RefreshTokenFile, JsonSerializer.Serialize(ReadToken(tokens, "refreshToken")));
+			_accessToken = null; //niech kolejne testy skorzystają już z nowego refresh tokena
+			return tokens;
+		}
 
+		//Uwierzytelnia się podanym certyfikatem (PEM z kluczem prywatnym) w kontekście podanego NIP. Niczego nie zapisuje.
+		//Zwraca rezultat GetAccessTokens
+		public async Task<JsonElement> AuthenticateAsync(string nip, string certificatePem)
+		{
 			var challenge = await Client.SendAsync("GetAuthChallenge");
 			var operation = await Client.SendAsync("SubmitXadesAuthRequest", new
 			{
 				challenge = challenge.GetProperty("challenge").GetString(),
-				nip = TestSettings.NIP,
+				nip,
 				certificatePem
 			});
 			var authToken = operation.GetProperty("authenticationToken").GetProperty("token").GetString();
 
 			await WaitForAuthenticationAsync(operation.GetProperty("referenceNumber").GetString(), authToken);
 
-			var tokens = await Client.SendAsync("GetAccessTokens", new { authToken });
-			File.WriteAllText(TestSettings.RefreshTokenFile, JsonSerializer.Serialize(ReadToken(tokens, "refreshToken")));
-			_accessToken = null; //niech kolejne testy skorzystają już z nowego refresh tokena
-			return tokens;
+			return await Client.SendAsync("GetAccessTokens", new { authToken });
 		}
 
 		//Czeka na zakończenie procesu uwierzytelnienia

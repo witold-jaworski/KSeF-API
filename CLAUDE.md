@@ -23,7 +23,7 @@ Wersje pakietów Microsoft w `KSeF.Services.csproj` mają odpowiadać zależnoś
 ## Budowanie i testowanie
 - Kompilacja: `dotnet build` w folderze `KSeF.Services` (tworzy oba warianty; nowy kod musi się kompilować w obu bez ostrzeżeń).
 - Testy sprawdzają jeden wariant naraz: domyślnie `net48`, a drugi po ustawieniu zmiennej `KSEF_SERVICES_FOLDER=net9.0`. Po zmianach w programie uruchom je dla obu.
-- Wywołania KSeF wolno uruchamiać tylko przez projekt `KSeF.Services.Tests` (`dotnet test KSeF.Services.Tests`): wyłącznie środowisko TEST, kontekst NIP 9999999999. Opis: `KSeF.Services.Tests/README.md`.
+- Wywołania KSeF wolno uruchamiać tylko przez projekt `KSeF.Services.Tests` (`dotnet test KSeF.Services.Tests`): wyłącznie środowisko TEST, kontekst NIP 9999999999 (wyjątek: `KsefCertificateTests` używa NIP z pliku `data/ksefCertificateNip.txt`, tylko w tym teście; każde uruchomienie zużywa 2 wnioski o certyfikat, a bez tego pliku test jest pomijany). Opis: `KSeF.Services.Tests/README.md`.
 - Poza tymi testami Claude nie uruchamia wywołań KSeF. Testy na środowisku demo wykonuje użytkownik – podaj mu, co ma sprawdzić.
 - Folder `KSeF.Services.Tests/data` (oraz `KSeF.Services/client/JScript/data`) zawiera klucz prywatny i tokeny (ignorowany przez Git) – nie pokazuj ich zawartości.
 

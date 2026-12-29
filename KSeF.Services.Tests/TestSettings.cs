@@ -26,6 +26,10 @@ namespace KSeF.Services.Tests
 		public static string SealFile { get; } = Path.Combine(DataFolder, "seal.pem"); //pieczęć testowa (z kluczem prywatnym)
 		public static string RefreshTokenFile { get; } = Path.Combine(DataFolder, "refreshToken.json"); //ostatnio uzyskany refresh token
 
+		//NIP dla testu wydawania certyfikatów KSeF (por. KsefCertificateTests.cs). Gdy nie ma tego pliku - null, a test jest pomijany
+		public static string CertificateNipFile { get; } = Path.Combine(DataFolder, "ksefCertificateNip.txt");
+		public static string? CertificateNip { get; } = File.Exists(CertificateNipFile) ? File.ReadAllText(CertificateNipFile).Trim() : null;
+
 		private static string GetServicesFolder(string? name)
 		{
 			if (string.IsNullOrEmpty(name)) name = "net48";

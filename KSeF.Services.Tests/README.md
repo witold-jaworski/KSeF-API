@@ -19,8 +19,9 @@ Testy zapisują je w folderze *KSeF.Services.Tests\data*, który jest ignorowany
 * *logs*: dzienniki KSeF.Services (przydatne, gdy test się nie powiedzie).
 * *certificates*, *packages*: pliki tworzone przez *CertificateTests.cs* i *FakeServerTests.cs* (fikcyjne certyfikaty i faktury).
 * *jscript*: to samo dla testów przykładowych skryptów (por. niżej).
+* *ksefCertificateNip.txt*, *ksef-certificates*: numer NIP i pliki testu *KsefCertificateTests.cs* (por. niżej).
 
-Każdy z tych plików można usunąć: zostanie odtworzony przy następnym uruchomieniu testów.
+Każdy z tych plików można usunąć: zostanie odtworzony przy następnym uruchomieniu testów (oprócz *ksefCertificateNip.txt*, który tworzysz samodzielnie).
 
 ## Przykładowe skrypty JScript
 *JScriptTests.cs* uruchamia skrypty z folderu [client/JScript](../KSeF.Services/client/JScript/README.md) programem *cscript.exe* i sprawdza, czy zakończyły się sukcesem (kodem 0). Dzięki temu przykłady dla użytkowników są zawsze zgodne z programem.
@@ -54,6 +55,11 @@ $env:KSEF_SERVICES_FOLDER = $null
 
 ## Certyfikaty i klucze prywatne
 *CertificateTests.cs* sprawdza odczyt i zapis certyfikatów: PEM (klucze PKCS#8, PKCS#1 i SEC1), PFX i P12, z hasłem i bez, z kluczami RSA i ECDSA, a także podpis XAdES i błędy (np. złe hasło, klucz od innego certyfikatu). Wzorcem jest .NET 9, w którym działają testy. Wariant *net48* ma do tych operacji własny kod (folder *KSeF.Services\Net48*). Testy działają w trybie `Local:TEST`.
+
+## Wydawanie certyfikatów KSeF
+*KsefCertificateTests.cs* wykonuje w środowisku TEST pełny proces, osobno dla klucza RSA i ECDSA: *CreateKsefCsr*, wysłanie wniosku, *CompleteKSeFCertificate*, uwierzytelnienie nowym certyfikatem i jego unieważnienie.
+
+Każde uruchomienie składa dwa wnioski, a ich liczba dla jednego podmiotu jest ograniczona. Dlatego ten test (jako jedyny) działa w kontekście innego NIP. Wpisz ten numer (najlepiej fikcyjny, z poprawną cyfrą kontrolną) do pliku *data\ksefCertificateNip.txt*. Gdy nie ma tego pliku, test jest pomijany.
 
 ## Żądania sprawdzane na lokalnym serwerze
 *FakeServerTests.cs* nie łączy się z KSeF: odpowiedzi przygotowuje sam test. Sprawdza to, czego nie da się wymusić w środowisku TEST: paczki faktur w różnych odmianach formatów ZIP i TAR.GZ, połączenie wydanego certyfikatu KSeF z kluczem prywatnym (*CompleteKSeFCertificate*) i treść żądań ogólnych.
