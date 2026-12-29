@@ -1,12 +1,14 @@
 # KSeF Services - opis aplikacji
-wersja 1.0.0
+wersja 1.1.0
 
 **KSeF.Services** to "działająca w tle"  aplikacja (*background service*) Microsoft Windows[^1]. Pozwala korzystającym z niej programom wywoływać metody API KSeF i zwraca rezultaty tych metod. Wykonuje wymagane przez to API zaawansowane operacje na danych wejściowych, związane z szyfrowaniem, liczeniem skrótów, czy infrastrukturą PKI. Korzystając z niej można implementować obsługę KSeF w  starszych językach programowania lub skryptach (np. JScript, VBA). W dalszym tekście będę je określał jako <u>**Klienta**</u>, a Ksef.Services - jako <u>**serwer**</u>.
 
-**KSeF.Services.exe** jest programem Open Source, napisanym w C#. Jest dostępny w dwóch [wariantach](#warianty-programu): dla .NET Framework 4.8 i .NET 9.0. Wykorzystuje oficjalną bibliotekę MF .NET dla KSeF. Z Klientem wymienia dane poprzez potoki nazwane. Zdecydowałem się na tę rzadziej spotykaną formę komunikacji, gdyż:
+**KSeF.Services.exe** jest programem Open Source, napisanym w C#. Jest dostępny w dwóch [wariantach](#warianty-programu): dla .NET Framework 4.8 i .NET 9.0. Wykorzystuje oficjalną bibliotekę MF .NET dla KSeF.  
+
+Ksef.Services wymienia dane z Klientem poprzez **potoki nazwane**. Zdecydowałem się na tę rzadziej spotykaną formę komunikacji, gdyż:
 * implementacja takiego serwera lepiej pasuje do modelu serwisów i *Direct Injection*, sugerowanych w dokumentacji KSeF jako najlepszy sposób stosowania ich biblioteki;
 * pomimo tego, że komunikacja przez potoki jest **wolniejsza** od komunikacji np. poprzez interfejsy COM, to jest jednak jest o rząd wielkości (lub dwa) szybsza od komunikacji HTTP z serwerem KSeF. Czyli w tym przypadku to spowolnienie jest zaniedbywalne; 
-* potoki nazwane są dostępne dla każdego języka/środowiska  programowania, które jest w stanie otwierać lokalne pliki tekstowe;
+* potoki nazwane (a dokładniej: ich strona Klienta) są dostępne dla każdego języka/środowiska  programowania, które jest w stanie otwierać lokalne pliki tekstowe;
 * program serwera nie wymaga żadnej instalacji / rejestracji, poza wgraniem gdzieś folderu z jego binariami (plikiem **.exe* i towarzyszącymi mu **.dll*). To jest jedno ze specyficznych wymagań mojej firmy.
 
 <a name="spis-tresci"></a>
@@ -70,6 +72,7 @@ wersja 1.0.0
     - [/posts](#posts)
     - [(pozostałe)](#pozostałe-1)
 - [Lista zmian w programie](#lista-zmian-w-programie)
+  - [wersja 1.1.0.0](#wersja-1100)
   - [wersja 1.0.1.0](#wersja-1010)
   - [wersja 1.0.0.4](#wersja-1004)
   - [wersja 1.0.0.3](#wersja-1003)
@@ -111,7 +114,7 @@ Potoki może otworzyć tylko program działający na tym samym koncie Windows, c
  Sugerowany scenariusz to uruchamianie i kończenie *Ksef.Services* wraz programem Klienta.
 
 > [!TIP]
-> Jeżeli w Twoim rozwiązaniu działa naraz wiele instancji Klienta - każda z nich powinna uruchomić "swój" serwer *Ksef.Services.exe*. Nie ma obawy, Windows nie powieli ich *dll*-i (30 MB): będzie współdzielić komponenty załadowane przy pierwszym wywołaniu. Tylko rozdziel wtedy logi tych serwerów (por. parametr *--LogsFolder*, [poniżej](#ref-logs-folder)), bo inaczej wszystkie będą wpisywać się w ten sam plik.
+> Jeżeli w Twoim rozwiązaniu działa naraz wiele instancji Klienta - każda z nich powinna uruchomić "swój" serwer *Ksef.Services.exe*. Nie ma obawy, Windows nie powieli ich *dll*-i: będzie współdzielić komponenty załadowane przy pierwszym wywołaniu. Tylko rozdziel wtedy logi tych serwerów (por. parametr *--LogsFolder*, [poniżej](#ref-logs-folder)), bo inaczej wszystkie będą wpisywać się w ten sam plik.
 
 ## Warianty programu
 Od wersji 1.1.0.0 program jest publikowany w dwóch wariantach. Mają te same polecenia, argumenty i rezultaty, więc Klient nie musi wiedzieć, z którym z nich pracuje. Wystarczy podmienić folder programu.
@@ -128,7 +131,7 @@ Oba warianty korzystają z takich samych plików konfiguracji, kluczy i dziennik
 > [!TIP]
 > Jeżeli program jest uruchamiany z udziału sieciowego, użyj wariantu *net48*, zwłaszcza gdy sieć jest wolna. Podczas startu pobiera z folderu programu ok. 8 razy mniej danych, bo środowisko .NET Framework wczytuje z lokalnego dysku.
 
-Czas od uruchomienia programu do gotowości na polecenia, zmierzony na jednym komputerze:
+Czas od uruchomienia programu do gotowości na polecenia, zmierzony na jednym komputerze:<a name="czasy-ladowania"></a>
 
 | Folder programu | **net48** | **net9.0** |
 |---|---|---|
@@ -137,7 +140,9 @@ Czas od uruchomienia programu do gotowości na polecenia, zmierzony na jednym ko
 | Udział sieciowy, sieć 10 Mbit/s: pierwszy start / następny | 5 s / 0,5 s | 27 s / 25 s |
 | Dysk lokalny: następny start | 0,4 s | 0,3 s |
 
-Klient, który uruchamia program z wolnego udziału, powinien odpowiednio długo czekać na otwarcie potoków.
+ Zwróć uwagę, że w wariancie *net9.0*, uruchamianym z lokalizacji w sieci 10Mbit/s, czas oczekiwania na otwarcie potoków jest **50 razy dłuższy** (przy powtórnym uruchomieniu) niż w wariancie *net48*. 
+ >[!NOTE]
+ >Klient, który uruchamia program z wolnego udziału, powinien odpowiednio długo czekać na otwarcie potoków.
 
 Różnice, które mogą mieć znaczenie dla Klienta - w wariancie *net48*:
 * Treść niektórych komunikatów o błędach może być inna (a jeśli w Windows jest polski pakiet językowy .NET Framework - polska). Dlatego rozpoznawaj błędy po typie (_internalType_), a nie po treści.
@@ -148,7 +153,7 @@ Różnice, które mogą mieć znaczenie dla Klienta - w wariancie *net48*:
 
 ## Podstawowa zasada komunikacji przez potoki nazwane
 
-Obsługa potoków podstawowych - **.out** i **.in** - to "pływanie synchroniczne" Klienta i serwera. Cokolwiek jedna ze stron wpisała w potok, druga musi odczytać, i to w *tej samej kolejności*. Nadawca (raz jest o Klient, innym razem - serwer) zawsze ***czeka*** na odczytanie wpisanych danych.
+Obsługa potoków podstawowych - **.out** i **.in** - to "pływanie synchroniczne" Klienta i serwera. Cokolwiek jedna ze stron wpisała w potok, druga musi odczytać, i to w *tej samej kolejności*. Nadawca (raz jest to Klient, innym razem - serwer) zawsze ***czeka*** na odczytanie wpisanych danych.
 
 Wyjątkiem jest potok diagnostyczny **.sta**. Nawet jeżeli Klient się do niego podłączył (czego nie musi robić), to przez cały czas działania programu może z niego nic nie czytać, bo wewnętrznie obsługuje go inny serwis. Jeżeli się podłączyłeś: pamiętaj tylko, by tuż przed wpisaniem do potoku *.in* polecenia zamknięcia programu ("END"), Klient odczytał pojedynczą linię z potoku *.sta*. W przeciwnym razie w zobaczysz w logu programu komunikat (wyjątek) o przerwanym połączeniu ("broken pipe") *.sta*. Można z tym żyć, ale skoro już otworzyłeś ten strumień, to "ładniej" jest pozwolić mu się zamknąć w sposób kontrolowany.
 
@@ -196,7 +201,9 @@ Parametr opcjonalny. Max. częstotliwość wpisywania stanu programu w potok *.s
 
 **--Preload**:<a name="ref-preload"></a>
 
-Parametr opcjonalny, działa tylko w linii poleceń (wpisany w plik konfiguracji jest ignorowany). Domyślnie: *true*. Program na samym początku otwiera swoje biblioteki (*.dll*) w kilku wątkach naraz, co przyspiesza pierwsze uruchomienie z udziału sieciowego. Wartość *false* wyłącza to działanie: biblioteki wczytuje wtedy tylko .NET, jedną po drugiej. Użyj jej, gdy podejrzewasz, że takie otwieranie plików przeszkadza np. programowi antywirusowemu. Wyłączenie jest odnotowywane w dzienniku.
+Parametr opcjonalny, działa tylko w linii poleceń (wpisany w plik konfiguracji jest ignorowany). Domyślnie: *true*.  
+Program zaraz po wywołaniu pobiera swoje biblioteki (*.dll*) w kilku wątkach naraz aby przyspieszyć ich ewentualne skanowanowanie przez program antywirusowy. Pobrane w ten sposób pliki *.dll* są zaraz potem porzucane. W efekcie, gdy aplikacja .NET ładuje je w dalszej części przebiegu jako regularne zestawy .NET, odbywa się to szybko, bo bez powtórnego skanowania[^5]. To "empiryczne" usprawnienie, przyspieszające pierwsze uruchomienie programu na komputerach chronionych przez Windows Defender i inne programy stosujące podobne techniki zabezpieczeń. Przyspiesza to także pierwsze uruchomienie z udziału sieciowego (por. [tabela](#czasy-ladowania)).  
+Wartość *false* wyłącza to działanie: zestawy .NET są wówczas wczytywane w normalny sposób. Użyj jej, gdy podejrzewasz, że w Twoim środowisku to dodatkowe pobieranie tych samych plików  przeszkadza, a nie pomaga. Wyłączenie jest odnotowywane w dzienniku.
 
 --**Settings**<a name="ref-settings"></a>
 
@@ -234,7 +241,9 @@ Plik z konfiguracją programu domyślnie nosi nazwę *KSeF.Services.json* (por. 
 Można tu także umieścić inne elementy, np. związane ze szczegółami dziennika programu (por. [poniżej](#ref-log-settings)).
 
 ## Implementacja klienta Ksef.Services
-W podkatalogu **.\Client** tego projektu umieściłem skoroszyt Excela z makrami (*.xlsm*). Znajdziesz w nim makro **Test**, uruchamiające program testowy napisany w Visual Basic For Applications (VBA).
+W podkatalogu **.\client** tego projektu umieściłem skoroszyt Excela z makrami (*TestCLient.xlsm*) oraz podfolder **JScript**, z przykładowym klientem KSeF napisanym w skryptach linii poleceń Windows[^6].  
+
+W pliku **TestClient.xlsm** znajdziesz w makro **Test**, uruchamiające program testowy napisany w Visual Basic For Applications (VBA).
 
 Otwórz w tym Excelu IDE VBA (np. skrótem **[Alt]-[F11]**). Procedurę **Test** możesz uruchomić w panelu *Immediate* tego IDE, wpisując tam frazę "Test" i naciskając *[Enter]*. 
 
@@ -3467,3 +3476,5 @@ Pierwsza wersja:
 [^2]: Do **Ksef.Services.exe** stosują się wszystkie standardowe mechanizmy konfiguracji aplikacji .NET. Najpierw program szuka pliku konfiguracyjnego o nazwie **appsettings.json** w <u>**aktualnym katalogu**</u>. To może nie być katalog z *Ksef.Services.exe*, a np. katalog domyślny aplikacji Klienta. Np. w przypadku plików Excela to *%userprofile%\Documents*. Dodatkowo, w tym samym folderze można mieć kilka wersji pliku konfiguracji. Można wybierać je poprzez zmianę wartości zmiennej środowiskowej (użytkownika) o nazwie **DOTNET_ENVIRONMENT**. Gdy np. jej wartością jest "Test", to aplikacja załaduje ustawienia z pliku *appsettings.Test.json*. Potem te ustawienia są "nadpisywane" przez ewentualny plik określony w argumencie *--Settings* (*KSeF.Services.json*), a te - przez pozostałe wartości argumentów z linii poleceń programu. 
 [^3]: W tej sekcji stosuję konwencję numeracji znaków w tekście używaną w Visual Basic For Applications: pierwszy znak w ciągu to znak nr 1.
 [^4]: Potok działa jak kolejka: serwer po wpisaniu tekstu nie może już go w żaden sposób wycofać. Dlatego pierwsza odczytana linia mogła zostać wpisana dawno temu, a od tego czasu stan programu mógł ulec zmianie. Klient powinien odrzucać wszystkie linie stanu programu z sygnaturą czasową wcześniejszą niż chwila, w której rozpoczął wczytywanie. (Por. implementacja metody **Inquiry** z modułu *KsefServices* przykładowego Klienta z Excela).
+[^5]: Biorąc pod uwagę sam przepływ danych, ta metoda wygląda na bezsensowną: te same dane są pobierane dwa razy (np. z dysku w sieci LAN). Jednak czas skanowania każdego pliku przez program antywirusowy może być 10 razy dłuższy niż czas jego pobierania, nawet w powolnej sieci. Co więcej - ten czas nie zależy wprost od rozmiaru pliku. Np. `System.Text.Json.dll` (760 kB) skanuje się dwa razy dłużej od `libSkiaSharp.dll` (12 860 kB).
+[^6]: Opis przykładów w JScript znajduje się w [oddzielnym dokumencie](.\client\JScript\README.md).
