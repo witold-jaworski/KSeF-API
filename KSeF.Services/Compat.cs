@@ -8,6 +8,15 @@ namespace KSeF.Services
 	//(Metody i typy, które dało się dodać do net48 bez zmian w pozostałym kodzie, są w folderze Net48)
 	internal static class Compat
 	{
+		//Symbol środowiska .NET, dla którego skompilowano program (wyświetlany w konsoli podczas startu)
+#if NETFRAMEWORK
+		public const string TARGET_NAME = "net48";
+#elif NET9_0
+		public const string TARGET_NAME = "net9.0";
+#else
+#error Dopisz tu symbol nowego środowiska .NET
+#endif
+
 		//ArgumentNullException.ThrowIfNull()
 		public static void ThrowIfNull(object? argument, [CallerArgumentExpression(nameof(argument))] string? name = null)
 		{

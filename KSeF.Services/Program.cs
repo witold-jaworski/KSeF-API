@@ -10,7 +10,7 @@ namespace KSeF.Services
 {
 	public class Program
     {
-		private const string ScreenHeader = "KSeF.Services, version {0}. Author: Witold Jaworski, 2025.\nThis software is released under the MIT license terms.\n";
+		private const string ScreenHeader = "KSeF.Services, version {0}. Copyright (c) 2025-2027 Witold Jaworski.\nThis software is released under the MIT license terms.\n";
 
 		private const string UsageDetails = @"
 			Key command-line parameters:
@@ -64,14 +64,14 @@ namespace KSeF.Services
 			if (!Debugger.IsAttached)
 			{
 				System.Diagnostics.Trace.Listeners.Clear();
-				Console.WriteLine("Compiled as: DEBUG, running with assertions disabled");
+				Console.WriteLine("Compiled as: " + Compat.TARGET_NAME + " DEBUG, running with assertions disabled");
 			}
 			else 
 			{
-				Console.WriteLine("Compiled as: DEBUG, running in debugged session");
+				Console.WriteLine("Compiled as: " + Compat.TARGET_NAME + " DEBUG, running in debugged session");
 			}
 #else
-			Console.WriteLine("Compiled as: RELEASE");
+			Console.WriteLine("Compiled as: " + Compat.TARGET_NAME + " RELEASE");
 #endif
 			Console.WriteLine($"Reference (root) folder: '{FullPath(".")}'\n");
 
@@ -234,12 +234,12 @@ namespace KSeF.Services
 			dir = FullPath(dir);
 			if (File.Exists(Path.Combine(dir, fname)))
 			{
-				Console.WriteLine($"Loaded configuration file: '{dir}\\{fname}'");
+				Console.WriteLine($"Loaded configuration file: '{dir}\\{fname}'\n");
 				builder.Configuration
 					.SetBasePath(dir)
 					.AddJsonFile(fname);
 			}
-			else Console.WriteLine($"Configuration file: '{dir}\\{fname}' does not exist");
+			else Console.WriteLine($"Configuration file: '{dir}\\{fname}' does not exist\n");
 		}
 
 		//Zwraca numer wersji programu
